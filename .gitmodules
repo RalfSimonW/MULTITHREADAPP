@@ -1,0 +1,3 @@
+[submodule "Application/vendor/spdlog"]
+	path = Application/vendor/spdlog
+	url = ../../vendors/spdlog
