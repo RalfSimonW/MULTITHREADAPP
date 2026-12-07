@@ -72,6 +72,48 @@ private:
 };
 
 
+// -----------------------------------------------------------------------------
+// Scene worker: simulation only; it never calls ImGui or D3D11.
+// -----------------------------------------------------------------------------
+
+class SceneWorker final
+{
+public:
+	SceneWorker(
+		SceneState& sceneState,
+		const std::atomic<bool>& running)
+		: sceneState_(sceneState),
+		running_(running)
+	{
+	}
+
+	void Run()
+	{
+		float angle = 0.0f;
+
+		while (running_.load(std::memory_order_acquire))
+		{
+			angle += 0.015f;
+			if (angle > 6.2831853f)
+				angle -= 6.2831853f;
+
+			auto next = std::make_shared<SceneSnapshot>();
+			next->angle = angle;
+
+			sceneState_.Publish(
+				std::const_pointer_cast<const SceneSnapshot>(next));
+
+			std::this_thread::sleep_for(
+				std::chrono::milliseconds(16));
+		}
+	}
+
+private:
+	SceneState& sceneState_;
+	const std::atomic<bool>& running_;
+};
+
+
 struct InputEvent
 {
 	UINT message = 0;
@@ -1911,32 +1953,6 @@ LRESULT Window::HandleMessage(
 	return DefWindowProcW(hwnd, message, wParam, lParam);
 }
 
-
-// -----------------------------------------------------------------------------
-// Scene worker: simulation only; it never calls ImGui or D3D11.
-// -----------------------------------------------------------------------------
-
-void SceneWorkerThread()
-{
-	float angle = 0.0f;
-
-	while (g_running.load(std::memory_order_acquire))
-	{
-		angle += 0.015f;
-		if (angle > 6.2831853f)
-			angle -= 6.2831853f;
-
-		auto next = std::make_shared<SceneSnapshot>();
-		next->angle = angle;
-
-		g_sceneState.Publish(
-			std::const_pointer_cast<const SceneSnapshot>(next));
-
-		std::this_thread::sleep_for(std::chrono::milliseconds(16));
-	}
-}
-
-
 // -----------------------------------------------------------------------------
 // Application
 // -----------------------------------------------------------------------------
@@ -1947,12 +1963,10 @@ public:
 	int Run(HINSTANCE instance, int showCommand);
 
 private:
-	static constexpr wchar_t WindowClassName[] =
-		L"ImGuiD3D11ThreeThreadSample";
-
 	Window window_;
 	std::thread sceneThread_;
 	std::thread renderThread_;
+	SceneWorker sceneWorker_{ g_sceneState, g_running };
 };
 
 int Application::Run(HINSTANCE instance, int showCommand)
@@ -1975,7 +1989,8 @@ int Application::Run(HINSTANCE instance, int showCommand)
 
 	window_.Show(showCommand);
 
-	sceneThread_ = std::thread(SceneWorkerThread);
+	sceneThread_ =
+		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
 	RenderThread();
