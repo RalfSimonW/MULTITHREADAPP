@@ -1505,12 +1505,139 @@ void RenderThread()
 	g_d3d = D3DState{};
 }
 
+
+// -----------------------------------------------------------------------------
+// Window
+// -----------------------------------------------------------------------------
+
+class Window final
+{
+public:
+	bool Create(HINSTANCE instance);
+	void Show(int showCommand);
+	void Destroy();
+
+	HWND Handle() const noexcept { return hwnd_; }
+
+private:
+	static LRESULT CALLBACK StaticWndProc(
+		HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+	LRESULT HandleMessage(
+		HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+private:
+	static constexpr wchar_t ClassName[] =
+		L"ImGuiD3D11ThreeThreadSample";
+
+	HINSTANCE instance_ = nullptr;
+	HWND hwnd_ = nullptr;
+	bool classRegistered_ = false;
+};
+
+bool Window::Create(HINSTANCE instance)
+{
+	instance_ = instance;
+
+	WNDCLASSEXW wc{};
+	wc.cbSize = sizeof(wc);
+	wc.hInstance = instance_;
+	wc.lpfnWndProc = StaticWndProc; // Keep the existing procedure for this step.
+	wc.lpszClassName = ClassName;
+	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+
+	if (!RegisterClassExW(&wc))
+		return false;
+
+	classRegistered_ = true;
+
+	const DWORD style =
+		WS_POPUP | WS_THICKFRAME |
+		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+
+	hwnd_ = CreateWindowExW(
+		0,
+		ClassName,
+		L"DX11 ImGui Three-Thread Sample",
+		style,
+		100, 100, 1280, 800,
+		nullptr, nullptr, instance_, this);
+
+	if (!hwnd_)
+	{
+		Destroy();
+		return false;
+	}
+
+	// Temporary compatibility: the existing WndProc and renderer use g_hwnd.
+	g_hwnd = hwnd_;
+	return true;
+}
+
+void Window::Show(int showCommand)
+{
+	if (hwnd_)
+	{
+		ShowWindow(hwnd_, showCommand);
+		UpdateWindow(hwnd_);
+	}
+}
+
+void Window::Destroy()
+{
+	if (hwnd_ && IsWindow(hwnd_))
+		DestroyWindow(hwnd_);
+
+	hwnd_ = nullptr;
+	g_hwnd = nullptr;
+
+	if (classRegistered_)
+	{
+		UnregisterClassW(ClassName, instance_);
+		classRegistered_ = false;
+	}
+}
+
+LRESULT CALLBACK Window::StaticWndProc(
+	HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	Window* self = reinterpret_cast<Window*>(
+		GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+
+	if (message == WM_NCCREATE)
+	{
+		const auto* createInfo =
+			reinterpret_cast<const CREATESTRUCTW*>(lParam);
+
+		self = static_cast<Window*>(createInfo->lpCreateParams);
+		if (!self)
+			return FALSE;
+
+		self->hwnd_ = hwnd;
+		SetWindowLongPtrW(
+			hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+	}
+
+	if (!self)
+		return DefWindowProcW(hwnd, message, wParam, lParam);
+
+	const LRESULT result =
+		self->HandleMessage(hwnd, message, wParam, lParam);
+
+	if (message == WM_NCDESTROY)
+	{
+		SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+		self->hwnd_ = nullptr;
+	}
+
+	return result;
+}
+
 // -----------------------------------------------------------------------------
 // Main HWND: this procedure runs only on the UI thread.
 // It queues input; it does not call ImGui.
 // -----------------------------------------------------------------------------
-
-static LRESULT CALLBACK MainWndProc(
+LRESULT Window::HandleMessage(
 	HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 #if RESIZE_DIAG_ENABLED
@@ -1738,92 +1865,6 @@ static LRESULT CALLBACK MainWndProc(
 	}
 
 	return DefWindowProcW(hwnd, message, wParam, lParam);
-}
-
-
-// -----------------------------------------------------------------------------
-// Window
-// -----------------------------------------------------------------------------
-
-class Window final
-{
-public:
-	bool Create(HINSTANCE instance);
-	void Show(int showCommand);
-	void Destroy();
-
-	HWND Handle() const noexcept { return hwnd_; }
-
-private:
-	static constexpr wchar_t ClassName[] =
-		L"ImGuiD3D11ThreeThreadSample";
-
-	HINSTANCE instance_ = nullptr;
-	HWND hwnd_ = nullptr;
-	bool classRegistered_ = false;
-};
-
-bool Window::Create(HINSTANCE instance)
-{
-	instance_ = instance;
-
-	WNDCLASSEXW wc{};
-	wc.cbSize = sizeof(wc);
-	wc.hInstance = instance_;
-	wc.lpfnWndProc = MainWndProc; // Keep the existing procedure for this step.
-	wc.lpszClassName = ClassName;
-	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-
-	if (!RegisterClassExW(&wc))
-		return false;
-
-	classRegistered_ = true;
-
-	const DWORD style =
-		WS_POPUP | WS_THICKFRAME |
-		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
-
-	hwnd_ = CreateWindowExW(
-		0,
-		ClassName,
-		L"DX11 ImGui Three-Thread Sample",
-		style,
-		100, 100, 1280, 800,
-		nullptr, nullptr, instance_, nullptr);
-
-	if (!hwnd_)
-	{
-		Destroy();
-		return false;
-	}
-
-	// Temporary compatibility: the existing WndProc and renderer use g_hwnd.
-	g_hwnd = hwnd_;
-	return true;
-}
-
-void Window::Show(int showCommand)
-{
-	if (hwnd_)
-	{
-		ShowWindow(hwnd_, showCommand);
-		UpdateWindow(hwnd_);
-	}
-}
-
-void Window::Destroy()
-{
-	if (hwnd_ && IsWindow(hwnd_))
-		DestroyWindow(hwnd_);
-
-	hwnd_ = nullptr;
-	g_hwnd = nullptr;
-
-	if (classRegistered_)
-	{
-		UnregisterClassW(ClassName, instance_);
-		classRegistered_ = false;
-	}
 }
 
 
