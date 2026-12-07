@@ -47,6 +47,31 @@ struct SceneSnapshot
 	float angle = 0.0f;
 };
 
+
+// -----------------------------------------------------------------------------
+// Scene state
+// -----------------------------------------------------------------------------
+
+class SceneState final
+{
+public:
+	void Publish(std::shared_ptr<const SceneSnapshot> snapshot)
+	{
+		snapshot_.store(snapshot, std::memory_order_release);
+	}
+
+	std::shared_ptr<const SceneSnapshot> Load() const
+	{
+		return snapshot_.load(std::memory_order_acquire);
+	}
+
+private:
+	std::atomic<std::shared_ptr<const SceneSnapshot>> snapshot_{
+		std::make_shared<const SceneSnapshot>()
+	};
+};
+
+
 struct InputEvent
 {
 	UINT message = 0;
@@ -110,9 +135,7 @@ struct D3DState
 static HWND g_hwnd = nullptr;
 static std::atomic<bool> g_running{ true };
 
-static std::atomic<std::shared_ptr<const SceneSnapshot>> g_snapshot{
-	std::make_shared<const SceneSnapshot>()
-};
+static SceneState g_sceneState;
 
 static std::atomic<uint64_t> g_mainResizeRequest{ 0 };
 static std::atomic<uint64_t> g_sceneResizeRequest{ 0 };
@@ -1391,8 +1414,7 @@ void RenderThread()
 			continue;
 		}
 
-		auto snapshot =
-			g_snapshot.load(std::memory_order_acquire);
+		auto snapshot = g_sceneState.Load();
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneStart = std::chrono::steady_clock::now();
@@ -1906,9 +1928,9 @@ void SceneWorkerThread()
 
 		auto next = std::make_shared<SceneSnapshot>();
 		next->angle = angle;
-		g_snapshot.store(
-			std::const_pointer_cast<const SceneSnapshot>(next),
-			std::memory_order_release);
+
+		g_sceneState.Publish(
+			std::const_pointer_cast<const SceneSnapshot>(next));
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
