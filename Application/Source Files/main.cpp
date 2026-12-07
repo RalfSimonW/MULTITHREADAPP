@@ -57,6 +57,34 @@ struct InputEvent
 	bool alt = false;
 };
 
+// -----------------------------------------------------------------------------
+// Input queue
+// -----------------------------------------------------------------------------
+
+class InputQueue final
+{
+public:
+	void Push(const InputEvent& event)
+	{
+		std::lock_guard lock(mutex_);
+		events_.push_back(event);
+	}
+
+	std::deque<InputEvent> TakeAll()
+	{
+		std::deque<InputEvent> events;
+		{
+			std::lock_guard lock(mutex_);
+			events.swap(events_);
+		}
+		return events;
+	}
+
+private:
+	std::mutex mutex_;
+	std::deque<InputEvent> events_;
+};
+
 struct D3DState
 {
 	ComPtr<ID3D11Device> device;
@@ -92,8 +120,7 @@ static std::atomic<uint64_t> g_sceneResizeRequest{ 0 };
 static std::atomic<bool> g_interactiveResize{ false };
 static std::atomic<bool> g_forceMainResize{ false };
 
-static std::mutex g_inputMutex;
-static std::deque<InputEvent> g_inputQueue;
+static InputQueue g_inputQueue;
 
 static D3DState g_d3d;
 
@@ -126,8 +153,7 @@ static void QueueInput(UINT message, WPARAM wParam, LPARAM lParam)
 	event.shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
 	event.alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
 
-	std::lock_guard lock(g_inputMutex);
-	g_inputQueue.push_back(event);
+	g_inputQueue.Push(event);
 }
 
 // -----------------------------------------------------------------------------
@@ -908,11 +934,7 @@ static ImGuiKey KeyFromVirtualKey(WPARAM vk)
 
 static void ProcessQueuedImGuiInput(ImGuiIO& io)
 {
-	std::deque<InputEvent> events;
-	{
-		std::lock_guard lock(g_inputMutex);
-		events.swap(g_inputQueue);
-	}
+	const std::deque<InputEvent> events = g_inputQueue.TakeAll();
 
 	for (const InputEvent& event : events)
 	{
