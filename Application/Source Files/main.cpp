@@ -1740,6 +1740,93 @@ static LRESULT CALLBACK MainWndProc(
 	return DefWindowProcW(hwnd, message, wParam, lParam);
 }
 
+
+// -----------------------------------------------------------------------------
+// Window
+// -----------------------------------------------------------------------------
+
+class Window final
+{
+public:
+	bool Create(HINSTANCE instance);
+	void Show(int showCommand);
+	void Destroy();
+
+	HWND Handle() const noexcept { return hwnd_; }
+
+private:
+	static constexpr wchar_t ClassName[] =
+		L"ImGuiD3D11ThreeThreadSample";
+
+	HINSTANCE instance_ = nullptr;
+	HWND hwnd_ = nullptr;
+	bool classRegistered_ = false;
+};
+
+bool Window::Create(HINSTANCE instance)
+{
+	instance_ = instance;
+
+	WNDCLASSEXW wc{};
+	wc.cbSize = sizeof(wc);
+	wc.hInstance = instance_;
+	wc.lpfnWndProc = MainWndProc; // Keep the existing procedure for this step.
+	wc.lpszClassName = ClassName;
+	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+
+	if (!RegisterClassExW(&wc))
+		return false;
+
+	classRegistered_ = true;
+
+	const DWORD style =
+		WS_POPUP | WS_THICKFRAME |
+		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+
+	hwnd_ = CreateWindowExW(
+		0,
+		ClassName,
+		L"DX11 ImGui Three-Thread Sample",
+		style,
+		100, 100, 1280, 800,
+		nullptr, nullptr, instance_, nullptr);
+
+	if (!hwnd_)
+	{
+		Destroy();
+		return false;
+	}
+
+	// Temporary compatibility: the existing WndProc and renderer use g_hwnd.
+	g_hwnd = hwnd_;
+	return true;
+}
+
+void Window::Show(int showCommand)
+{
+	if (hwnd_)
+	{
+		ShowWindow(hwnd_, showCommand);
+		UpdateWindow(hwnd_);
+	}
+}
+
+void Window::Destroy()
+{
+	if (hwnd_ && IsWindow(hwnd_))
+		DestroyWindow(hwnd_);
+
+	hwnd_ = nullptr;
+	g_hwnd = nullptr;
+
+	if (classRegistered_)
+	{
+		UnregisterClassW(ClassName, instance_);
+		classRegistered_ = false;
+	}
+}
+
+
 // -----------------------------------------------------------------------------
 // Scene worker: simulation only; it never calls ImGui or D3D11.
 // -----------------------------------------------------------------------------
@@ -1768,6 +1855,7 @@ void SceneWorkerThread()
 // -----------------------------------------------------------------------------
 // Application
 // -----------------------------------------------------------------------------
+
 class Application final
 {
 public:
@@ -1777,59 +1865,30 @@ private:
 	static constexpr wchar_t WindowClassName[] =
 		L"ImGuiD3D11ThreeThreadSample";
 
-	HINSTANCE instance_ = nullptr;
-	HWND hwnd_ = nullptr;
+	Window window_;
 	std::thread sceneThread_;
 	std::thread renderThread_;
 };
 
 int Application::Run(HINSTANCE instance, int showCommand)
 {
-	instance_ = instance;
-
 	// Must happen before creating any HWND
 	SetProcessDpiAwarenessContext(
 		DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
-	WNDCLASSEXW wc{};
-	wc.cbSize = sizeof(wc);
-	wc.hInstance = instance_;
-	wc.lpfnWndProc = MainWndProc;
-	wc.lpszClassName = WindowClassName;
-	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
-
-	if (!RegisterClassExW(&wc))
+	if (!window_.Create(instance))
 		return 1;
 
-	const DWORD style =
-		WS_POPUP | WS_THICKFRAME |
-		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
-
-	hwnd_ = CreateWindowExW(
-		0,
-		WindowClassName,
-		L"DX11 ImGui Three-Thread Sample",
-		style,
-		100, 100, 1280, 800, // Initial client-size
-		nullptr, nullptr, instance_, nullptr);
-
-	if (!hwnd_)
-	{
-		UnregisterClassW(WindowClassName, instance_);
-		return 1;
-	}
-
-	g_hwnd = hwnd_; // Keep this while the existing WndProc uses g_hwnd
 	RECT rc{};
-	GetClientRect(g_hwnd, &rc);
+	GetClientRect(window_.Handle(), &rc);
+
 	g_mainResizeRequest.store(
 		PackSize(
 			static_cast<UINT>(rc.right - rc.left),
 			static_cast<UINT>(rc.bottom - rc.top)),
 		std::memory_order_release);
 
-	ShowWindow(g_hwnd, showCommand);
-	UpdateWindow(g_hwnd);
+	window_.Show(showCommand);
 
 	sceneThread_ = std::thread(SceneWorkerThread);
 
@@ -1856,10 +1915,8 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		renderThread_.join();
 #endif
 
-	if (IsWindow(hwnd_))
-		DestroyWindow(hwnd_);
+	window_.Destroy();
 
-	UnregisterClassW(WindowClassName, instance_);
 	return 0;
 }
 
