@@ -1333,10 +1333,19 @@ static void PumpRenderThreadMessages()
 }
 
 // -----------------------------------------------------------------------------
-// Render thread: owns D3D11, ImGui, and all ImGui calls.
+// Renderer
 // -----------------------------------------------------------------------------
 
-void RenderThread()
+class Renderer final
+{
+public:
+	void Run();
+};
+
+// -----------------------------------------------------------------------------
+// Render thread: owns D3D11, ImGui, and all ImGui calls.
+// -----------------------------------------------------------------------------
+void Renderer::Run()
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -1590,7 +1599,6 @@ void RenderThread()
 
 	g_d3d = D3DState{};
 }
-
 
 // -----------------------------------------------------------------------------
 // Window
@@ -1967,6 +1975,7 @@ private:
 	std::thread sceneThread_;
 	std::thread renderThread_;
 	SceneWorker sceneWorker_{ g_sceneState, g_running };
+	Renderer renderer_;
 };
 
 int Application::Run(HINSTANCE instance, int showCommand)
@@ -1993,9 +2002,9 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	RenderThread();
+	renderer_.Run();
 #else
-	renderThread_ = std::thread(RenderThread);
+	renderThread_ = std::thread(&Renderer::Run, &renderer_);
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
