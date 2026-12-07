@@ -1764,21 +1764,38 @@ void SceneWorkerThread()
 	}
 }
 
-// -----------------------------------------------------------------------------
-// UI thread entry point: creates and pumps the main HWND.
-// -----------------------------------------------------------------------------
 
-int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
+// -----------------------------------------------------------------------------
+// Application
+// -----------------------------------------------------------------------------
+class Application final
 {
-	// Must happen before creating any HWND.
+public:
+	int Run(HINSTANCE instance, int showCommand);
+
+private:
+	static constexpr wchar_t WindowClassName[] =
+		L"ImGuiD3D11ThreeThreadSample";
+
+	HINSTANCE instance_ = nullptr;
+	HWND hwnd_ = nullptr;
+	std::thread sceneThread_;
+	std::thread renderThread_;
+};
+
+int Application::Run(HINSTANCE instance, int showCommand)
+{
+	instance_ = instance;
+
+	// Must happen before creating any HWND
 	SetProcessDpiAwarenessContext(
 		DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
 	WNDCLASSEXW wc{};
 	wc.cbSize = sizeof(wc);
-	wc.hInstance = instance;
+	wc.hInstance = instance_;
 	wc.lpfnWndProc = MainWndProc;
-	wc.lpszClassName = L"ImGuiD3D11ThreeThreadSample";
+	wc.lpszClassName = WindowClassName;
 	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
 
 	if (!RegisterClassExW(&wc))
@@ -1788,17 +1805,21 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
 		WS_POPUP | WS_THICKFRAME |
 		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
 
-	g_hwnd = CreateWindowExW(
+	hwnd_ = CreateWindowExW(
 		0,
-		wc.lpszClassName,
+		WindowClassName,
 		L"DX11 ImGui Three-Thread Sample",
 		style,
-		100, 100, 1280, 800,
-		nullptr, nullptr, instance, nullptr);
+		100, 100, 1280, 800, // Initial client-size
+		nullptr, nullptr, instance_, nullptr);
 
-	if (!g_hwnd)
+	if (!hwnd_)
+	{
+		UnregisterClassW(WindowClassName, instance_);
 		return 1;
+	}
 
+	g_hwnd = hwnd_; // Keep this while the existing WndProc uses g_hwnd
 	RECT rc{};
 	GetClientRect(g_hwnd, &rc);
 	g_mainResizeRequest.store(
@@ -1810,13 +1831,12 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
 	ShowWindow(g_hwnd, showCommand);
 	UpdateWindow(g_hwnd);
 
-	std::thread sceneThread(SceneWorkerThread);
+	sceneThread_ = std::thread(SceneWorkerThread);
 
 #if SINGLE_THREAD_RENDER_TEST
-	// Test path: message handling, ImGui, and D3D11 all run on this thread.
 	RenderThread();
 #else
-	std::thread renderThread(RenderThread);
+	renderThread_ = std::thread(RenderThread);
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
@@ -1828,16 +1848,32 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int showCommand)
 
 	g_running.store(false, std::memory_order_release);
 
-	if (sceneThread.joinable())
-		sceneThread.join();
+	if (sceneThread_.joinable())
+		sceneThread_.join();
+
 #if !SINGLE_THREAD_RENDER_TEST
-	if (renderThread.joinable())
-		renderThread.join();
+	if (renderThread_.joinable())
+		renderThread_.join();
 #endif
 
-	if (IsWindow(g_hwnd))
-		DestroyWindow(g_hwnd);
+	if (IsWindow(hwnd_))
+		DestroyWindow(hwnd_);
 
-	UnregisterClassW(wc.lpszClassName, instance);
+	UnregisterClassW(WindowClassName, instance_);
 	return 0;
+}
+
+
+// -----------------------------------------------------------------------------
+// UI thread entry point: creates and pumps the main HWND.
+// -----------------------------------------------------------------------------
+
+int WINAPI wWinMain(
+    _In_ HINSTANCE instance,
+    _In_opt_ HINSTANCE prevInstance,
+    _In_ PWSTR cmdLine,
+    _In_ int showCommand)
+{
+    Application app;
+    return app.Run(instance, showCommand);
 }
