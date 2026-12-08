@@ -26,8 +26,10 @@
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
+
 #include "ImGuiLayer.h"
 #include "InputQueue.h"
+#include "SceneState.h"
 
 
 #include "Diagnostics\ResizeDiag.h"
@@ -41,39 +43,6 @@ using Microsoft::WRL::ComPtr;
 #ifndef SINGLE_THREAD_RENDER_TEST
 #define SINGLE_THREAD_RENDER_TEST 0
 #endif
-
-// -----------------------------------------------------------------------------
-// Shared state
-// -----------------------------------------------------------------------------
-
-struct SceneSnapshot
-{
-	float angle = 0.0f;
-};
-
-
-// -----------------------------------------------------------------------------
-// Scene state
-// -----------------------------------------------------------------------------
-
-class SceneState final
-{
-public:
-	void Publish(std::shared_ptr<const SceneSnapshot> snapshot)
-	{
-		snapshot_.store(snapshot, std::memory_order_release);
-	}
-
-	std::shared_ptr<const SceneSnapshot> Load() const
-	{
-		return snapshot_.load(std::memory_order_acquire);
-	}
-
-private:
-	std::atomic<std::shared_ptr<const SceneSnapshot>> snapshot_{
-		std::make_shared<const SceneSnapshot>()
-	};
-};
 
 
 // -----------------------------------------------------------------------------
