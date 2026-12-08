@@ -1,0 +1,28 @@
+#pragma once
+
+#include <d3d11.h>
+#include <dxgi.h>
+#include <wrl/client.h>
+
+class D3DResources final
+{
+public:
+    Microsoft::WRL::ComPtr<ID3D11Device> device;
+    Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
+    Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;
+
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> sceneTexture;
+    Microsoft::WRL::ComPtr<ID3D11RenderTargetView> sceneRTV;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> sceneSRV;
+
+    Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;
+    Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;
+    Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstantBuffer;
+    Microsoft::WRL::ComPtr<ID3D11RasterizerState> sceneRasterizerState;
+
+    UINT backBufferWidth = 0;
+    UINT backBufferHeight = 0;
+    UINT sceneWidth = 0;
+    UINT sceneHeight = 0;
+};

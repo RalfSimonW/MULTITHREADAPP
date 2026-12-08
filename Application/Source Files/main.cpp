@@ -26,12 +26,11 @@
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
-
+#include "D3DResources.h"
 #include "ImGuiLayer.h"
 #include "InputQueue.h"
 #include "SceneState.h"
 #include "SceneWorker.h"
-
 
 #include "Diagnostics\ResizeDiag.h"
 
@@ -46,28 +45,6 @@ using Microsoft::WRL::ComPtr;
 #endif
 
 
-struct D3DState
-{
-	ComPtr<ID3D11Device> device;
-	ComPtr<ID3D11DeviceContext> context;
-	ComPtr<IDXGISwapChain> swapChain;
-	ComPtr<ID3D11RenderTargetView> backBufferRTV;
-
-	ComPtr<ID3D11Texture2D> sceneTexture;
-	ComPtr<ID3D11RenderTargetView> sceneRTV;
-	ComPtr<ID3D11ShaderResourceView> sceneSRV;
-
-	ComPtr<ID3D11VertexShader> sceneVS;
-	ComPtr<ID3D11PixelShader> scenePS;
-	ComPtr<ID3D11Buffer> sceneConstantBuffer;
-	ComPtr<ID3D11RasterizerState> sceneRasterizerState;
-
-	UINT backBufferWidth = 0;
-	UINT backBufferHeight = 0;
-	UINT sceneWidth = 0;
-	UINT sceneHeight = 0;
-};
-
 static HWND g_hwnd = nullptr;
 static std::atomic<bool> g_running{ true };
 
@@ -81,7 +58,7 @@ static std::atomic<bool> g_forceMainResize{ false };
 
 static InputQueue g_inputQueue;
 
-static D3DState g_d3d;
+static D3DResources g_d3d;
 
 // Pack width and height into one atomic 64-bit value.
 static uint64_t PackSize(UINT width, UINT height)
@@ -1465,7 +1442,7 @@ void Renderer::Run()
 		g_d3d.context->Flush();
 	}
 
-	g_d3d = D3DState{};
+	g_d3d = D3DResources{};
 }
 
 // -----------------------------------------------------------------------------
