@@ -241,6 +241,93 @@ static void LogHr(const char* operation, HRESULT hr)
 	Log(text);
 }
 
+// -----------------------------------------------------------------------------
+// ImGui layer
+// -----------------------------------------------------------------------------
+
+class ImGuiLayer final
+{
+public:
+	bool Initialize(
+		HWND hwnd,
+		ID3D11Device* device,
+		ID3D11DeviceContext* context)
+	{
+		IMGUI_CHECKVERSION();
+
+		context_ = ImGui::CreateContext();
+		if (!context_)
+			return false;
+
+		ImGui::SetCurrentContext(context_);
+
+		ImGuiIO& io = ImGui::GetIO();
+		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+		io.IniFilename = nullptr;
+
+		ImGui::StyleColorsDark();
+
+		ImGuiStyle& style = ImGui::GetStyle();
+		style.WindowRounding = 0.0f;
+		style.WindowBorderSize = 0.0f;
+		style.Colors[ImGuiCol_WindowBg] =
+			ImVec4(0.10f, 0.11f, 0.14f, 1.0f);
+
+		if (!ImGui_ImplWin32_Init(hwnd))
+		{
+			Log("ImGui_ImplWin32_Init failed");
+			Shutdown();
+			return false;
+		}
+		win32Initialized_ = true;
+
+		if (!ImGui_ImplDX11_Init(device, context))
+		{
+			Log("ImGui_ImplDX11_Init failed");
+			Shutdown();
+			return false;
+		}
+		dx11Initialized_ = true;
+
+		return true;
+	}
+
+	ImGuiContext* Context() const noexcept
+	{
+		return context_;
+	}
+
+	void Shutdown()
+	{
+		if (!context_)
+			return;
+
+		ImGui::SetCurrentContext(context_);
+		ImGui::DestroyPlatformWindows();
+
+		if (dx11Initialized_)
+		{
+			ImGui_ImplDX11_Shutdown();
+			dx11Initialized_ = false;
+		}
+
+		if (win32Initialized_)
+		{
+			ImGui_ImplWin32_Shutdown();
+			win32Initialized_ = false;
+		}
+
+		ImGui::DestroyContext(context_);
+		context_ = nullptr;
+	}
+
+private:
+	ImGuiContext* context_ = nullptr;
+	bool win32Initialized_ = false;
+	bool dx11Initialized_ = false;
+};
+
 static bool CreateBackBufferRTV()
 {
 	ComPtr<ID3D11Texture2D> backBuffer;
@@ -1340,6 +1427,9 @@ class Renderer final
 {
 public:
 	void Run();
+
+private:
+	ImGuiLayer imguiLayer_;
 };
 
 // -----------------------------------------------------------------------------
@@ -1359,41 +1449,19 @@ void Renderer::Run()
 		return;
 	}
 
-	IMGUI_CHECKVERSION();
-	ImGuiContext* imgui = ImGui::CreateContext();
-	ImGui::SetCurrentContext(imgui);
-
-	ImGuiIO& io = ImGui::GetIO();
-	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-	io.IniFilename = nullptr;
-
-	ImGui::StyleColorsDark();
-
-	ImGuiStyle& style = ImGui::GetStyle();
-	style.WindowRounding = 0.0f;
-	style.WindowBorderSize = 0.0f;
-	style.Colors[ImGuiCol_WindowBg] =
-		ImVec4(0.10f, 0.11f, 0.14f, 1.0f);
-
-	if (!ImGui_ImplWin32_Init(g_hwnd))
-	{
-		Log("ImGui_ImplWin32_Init failed");
-		ImGui::DestroyContext(imgui);
-		g_running.store(false, std::memory_order_release);
-		return;
-	}
-
-	if (!ImGui_ImplDX11_Init(
+	// Context / style / backend initialization block
+	if (!imguiLayer_.Initialize(
+		g_hwnd,
 		g_d3d.device.Get(),
 		g_d3d.context.Get()))
 	{
-		Log("ImGui_ImplDX11_Init failed");
-		ImGui_ImplWin32_Shutdown();
-		ImGui::DestroyContext(imgui);
 		g_running.store(false, std::memory_order_release);
 		return;
 	}
+
+	ImGuiContext* imgui = imguiLayer_.Context();
+	ImGui::SetCurrentContext(imgui);
+	ImGuiIO& io = ImGui::GetIO();
 
 	const auto elapsedUs =
 		[](const std::chrono::steady_clock::time_point& start,
@@ -1585,11 +1653,8 @@ void Renderer::Run()
 #endif
 	}
 
-	ImGui::SetCurrentContext(imgui);
-	ImGui::DestroyPlatformWindows();
-	ImGui_ImplDX11_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext(imgui);
+	// Platform-window destruction, backend shutdown, and context destruction 
+	imguiLayer_.Shutdown();
 
 	if (g_d3d.context)
 	{
