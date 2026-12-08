@@ -112,11 +112,11 @@ static void LogHr(const char* operation, HRESULT hr)
 	Log(text);
 }
 
-static bool CreateBackBufferRTV()
+static bool CreateBackBufferRTV(D3DResources& d3d)
 {
 	ComPtr<ID3D11Texture2D> backBuffer;
 
-	HRESULT hr = g_d3d.swapChain->GetBuffer(
+	HRESULT hr = d3d.swapChain->GetBuffer(
 		0, IID_PPV_ARGS(backBuffer.GetAddressOf()));
 
 	if (FAILED(hr))
@@ -139,7 +139,7 @@ static bool CreateBackBufferRTV()
 #endif
 
 	ComPtr<ID3D11RenderTargetView> newRTV;
-	hr = g_d3d.device->CreateRenderTargetView(
+	hr = d3d.device->CreateRenderTargetView(
 		backBuffer.Get(), nullptr, newRTV.GetAddressOf());
 
 #if RESIZE_DIAG_ENABLED
@@ -154,9 +154,9 @@ static bool CreateBackBufferRTV()
 		return false;
 	}
 
-	g_d3d.backBufferRTV = std::move(newRTV);
-	g_d3d.backBufferWidth = desc.Width;
-	g_d3d.backBufferHeight = desc.Height;
+	d3d.backBufferRTV = std::move(newRTV);
+	d3d.backBufferWidth = desc.Width;
+	d3d.backBufferHeight = desc.Height;
 	return true;
 }
 
@@ -164,7 +164,7 @@ static bool CreateBackBufferRTV()
 // D3D11 device and main swap chain
 // -----------------------------------------------------------------------------
 
-static bool CreateD3D(HWND hwnd)
+static bool CreateD3D(HWND hwnd, D3DResources& d3d)
 {
 	RECT rc{};
 	GetClientRect(hwnd, &rc);
@@ -205,10 +205,10 @@ static bool CreateD3D(HWND hwnd)
 		static_cast<UINT>(std::size(requestedLevels)),
 		D3D11_SDK_VERSION,
 		&swapDesc,
-		g_d3d.swapChain.GetAddressOf(),
-		g_d3d.device.GetAddressOf(),
+		d3d.swapChain.GetAddressOf(),
+		d3d.device.GetAddressOf(),
 		&featureLevel,
-		g_d3d.context.GetAddressOf());
+		d3d.context.GetAddressOf());
 
 	// Some older runtimes reject the 11_1 feature-level value.
 	if (hr == E_INVALIDARG)
@@ -227,10 +227,10 @@ static bool CreateD3D(HWND hwnd)
 			1,
 			D3D11_SDK_VERSION,
 			&swapDesc,
-			g_d3d.swapChain.GetAddressOf(),
-			g_d3d.device.GetAddressOf(),
+			d3d.swapChain.GetAddressOf(),
+			d3d.device.GetAddressOf(),
 			&featureLevel,
-			g_d3d.context.GetAddressOf());
+			d3d.context.GetAddressOf());
 	}
 
 	if (FAILED(hr))
@@ -239,7 +239,7 @@ static bool CreateD3D(HWND hwnd)
 		return false;
 	}
 
-	return CreateBackBufferRTV();
+	return CreateBackBufferRTV(g_d3d);
 }
 
 // -----------------------------------------------------------------------------
@@ -693,7 +693,7 @@ bool ApplyMainResize()
 		return false;
 	}
 
-	if (!CreateBackBufferRTV())
+	if (!CreateBackBufferRTV(g_d3d))
 		return false;
 
 #if RESIZE_DIAG_ENABLED
@@ -1225,7 +1225,7 @@ void Renderer::Run()
 	MSG initialMessage{};
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
 
-	if (!CreateD3D(g_hwnd) ||
+	if (!CreateD3D(g_hwnd, g_d3d) ||
 		!CreateScenePipeline() ||
 		!ResizeSceneTexture(640, 480))
 	{
