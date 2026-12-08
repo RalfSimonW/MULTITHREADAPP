@@ -239,7 +239,7 @@ static bool CreateD3D(HWND hwnd, D3DResources& d3d)
 		return false;
 	}
 
-	return CreateBackBufferRTV(g_d3d);
+	return CreateBackBufferRTV(d3d);
 }
 
 // -----------------------------------------------------------------------------
