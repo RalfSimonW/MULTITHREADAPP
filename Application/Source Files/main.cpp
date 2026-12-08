@@ -26,6 +26,8 @@
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
+#include "ImGuiLayer.h"
+
 #include "Diagnostics\ResizeDiag.h"
 
 using Microsoft::WRL::ComPtr;
@@ -240,126 +242,6 @@ static void LogHr(const char* operation, HRESULT hr)
 		operation, static_cast<unsigned long>(hr));
 	Log(text);
 }
-
-// -----------------------------------------------------------------------------
-// ImGui layer
-// -----------------------------------------------------------------------------
-
-class ImGuiLayer final
-{
-public:
-	bool Initialize(
-		HWND hwnd,
-		ID3D11Device* device,
-		ID3D11DeviceContext* context)
-	{
-		IMGUI_CHECKVERSION();
-
-		context_ = ImGui::CreateContext();
-		if (!context_)
-			return false;
-
-		ImGui::SetCurrentContext(context_);
-
-		ImGuiIO& io = ImGui::GetIO();
-		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-		io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-		io.IniFilename = nullptr;
-
-		ImGui::StyleColorsDark();
-
-		ImGuiStyle& style = ImGui::GetStyle();
-		style.WindowRounding = 0.0f;
-		style.WindowBorderSize = 0.0f;
-		style.Colors[ImGuiCol_WindowBg] =
-			ImVec4(0.10f, 0.11f, 0.14f, 1.0f);
-
-		if (!ImGui_ImplWin32_Init(hwnd))
-		{
-			Log("ImGui_ImplWin32_Init failed");
-			Shutdown();
-			return false;
-		}
-		win32Initialized_ = true;
-
-		if (!ImGui_ImplDX11_Init(device, context))
-		{
-			Log("ImGui_ImplDX11_Init failed");
-			Shutdown();
-			return false;
-		}
-		dx11Initialized_ = true;
-
-		return true;
-	}
-
-	ImGuiContext* Context() const noexcept
-	{
-		return context_;
-	}
-
-	void Shutdown()
-	{
-		if (!context_)
-			return;
-
-		ImGui::SetCurrentContext(context_);
-		ImGui::DestroyPlatformWindows();
-
-		if (dx11Initialized_)
-		{
-			ImGui_ImplDX11_Shutdown();
-			dx11Initialized_ = false;
-		}
-
-		if (win32Initialized_)
-		{
-			ImGui_ImplWin32_Shutdown();
-			win32Initialized_ = false;
-		}
-
-		ImGui::DestroyContext(context_);
-		context_ = nullptr;
-	}
-
-	void SetCurrentContext()
-	{
-		if (context_)
-			ImGui::SetCurrentContext(context_);
-	}
-
-	void BeginFrame()
-	{
-		SetCurrentContext();
-		ImGui_ImplDX11_NewFrame();
-		ImGui_ImplWin32_NewFrame();
-		ImGui::NewFrame();
-	}
-
-	void EndFrame()
-	{
-		SetCurrentContext();
-		ImGui::Render();
-	}
-
-	void RenderDrawData()
-	{
-		SetCurrentContext();
-		ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
-	}
-
-	void RenderPlatformWindows()
-	{
-		SetCurrentContext();
-		ImGui::UpdatePlatformWindows();
-		ImGui::RenderPlatformWindowsDefault();
-	}
-
-private:
-	ImGuiContext* context_ = nullptr;
-	bool win32Initialized_ = false;
-	bool dx11Initialized_ = false;
-};
 
 static bool CreateBackBufferRTV()
 {
