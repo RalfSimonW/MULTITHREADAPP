@@ -30,6 +30,7 @@
 #include "ImGuiLayer.h"
 #include "InputQueue.h"
 #include "SceneState.h"
+#include "SceneWorker.h"
 
 
 #include "Diagnostics\ResizeDiag.h"
@@ -44,47 +45,6 @@ using Microsoft::WRL::ComPtr;
 #define SINGLE_THREAD_RENDER_TEST 0
 #endif
 
-
-// -----------------------------------------------------------------------------
-// Scene worker: simulation only; it never calls ImGui or D3D11.
-// -----------------------------------------------------------------------------
-
-class SceneWorker final
-{
-public:
-	SceneWorker(
-		SceneState& sceneState,
-		const std::atomic<bool>& running)
-		: sceneState_(sceneState),
-		running_(running)
-	{
-	}
-
-	void Run()
-	{
-		float angle = 0.0f;
-
-		while (running_.load(std::memory_order_acquire))
-		{
-			angle += 0.015f;
-			if (angle > 6.2831853f)
-				angle -= 6.2831853f;
-
-			auto next = std::make_shared<SceneSnapshot>();
-			next->angle = angle;
-
-			sceneState_.Publish(
-				std::const_pointer_cast<const SceneSnapshot>(next));
-
-			std::this_thread::sleep_for(
-				std::chrono::milliseconds(16));
-		}
-	}
-
-private:
-	SceneState& sceneState_;
-	const std::atomic<bool>& running_;
-};
 
 struct D3DState
 {
