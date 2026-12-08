@@ -280,7 +280,7 @@ static bool CompileShader(
 	return true;
 }
 
-static bool CreateScenePipeline()
+static bool CreateScenePipeline(D3DResources& d3d)
 {
 	static constexpr char shaderSource[] = R"(
         cbuffer SceneConstants : register(b0)
@@ -340,11 +340,11 @@ static bool CreateScenePipeline()
 	if (!CompileShader(shaderSource, "PSMain", "ps_5_0", psBytecode))
 		return false;
 
-	HRESULT hr = g_d3d.device->CreateVertexShader(
+	HRESULT hr = d3d.device->CreateVertexShader(
 		vsBytecode->GetBufferPointer(),
 		vsBytecode->GetBufferSize(),
 		nullptr,
-		g_d3d.sceneVS.GetAddressOf());
+		d3d.sceneVS.GetAddressOf());
 
 	if (FAILED(hr))
 	{
@@ -352,11 +352,11 @@ static bool CreateScenePipeline()
 		return false;
 	}
 
-	hr = g_d3d.device->CreatePixelShader(
+	hr = d3d.device->CreatePixelShader(
 		psBytecode->GetBufferPointer(),
 		psBytecode->GetBufferSize(),
 		nullptr,
-		g_d3d.scenePS.GetAddressOf());
+		d3d.scenePS.GetAddressOf());
 
 	if (FAILED(hr))
 	{
@@ -370,10 +370,10 @@ static bool CreateScenePipeline()
 	bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 
-	hr = g_d3d.device->CreateBuffer(
+	hr = d3d.device->CreateBuffer(
 		&bufferDesc,
 		nullptr,
-		g_d3d.sceneConstantBuffer.GetAddressOf());
+		d3d.sceneConstantBuffer.GetAddressOf());
 
 	if (FAILED(hr))
 	{
@@ -389,9 +389,9 @@ static bool CreateScenePipeline()
 	rasterDesc.DepthClipEnable = TRUE;
 	rasterDesc.ScissorEnable = FALSE;
 
-	hr = g_d3d.device->CreateRasterizerState(
+	hr = d3d.device->CreateRasterizerState(
 		&rasterDesc,
-		g_d3d.sceneRasterizerState.GetAddressOf());
+		d3d.sceneRasterizerState.GetAddressOf());
 
 	if (FAILED(hr))
 	{
@@ -1226,7 +1226,7 @@ void Renderer::Run()
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
 
 	if (!CreateD3D(g_hwnd, g_d3d) ||
-		!CreateScenePipeline() ||
+		!CreateScenePipeline(g_d3d) ||
 		!ResizeSceneTexture(640, 480))
 	{
 		g_running.store(false, std::memory_order_release);
