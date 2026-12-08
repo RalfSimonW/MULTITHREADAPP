@@ -322,6 +322,39 @@ public:
 		context_ = nullptr;
 	}
 
+	void SetCurrentContext()
+	{
+		if (context_)
+			ImGui::SetCurrentContext(context_);
+	}
+
+	void BeginFrame()
+	{
+		SetCurrentContext();
+		ImGui_ImplDX11_NewFrame();
+		ImGui_ImplWin32_NewFrame();
+		ImGui::NewFrame();
+	}
+
+	void EndFrame()
+	{
+		SetCurrentContext();
+		ImGui::Render();
+	}
+
+	void RenderDrawData()
+	{
+		SetCurrentContext();
+		ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+	}
+
+	void RenderPlatformWindows()
+	{
+		SetCurrentContext();
+		ImGui::UpdatePlatformWindows();
+		ImGui::RenderPlatformWindowsDefault();
+	}
+
 private:
 	ImGuiContext* context_ = nullptr;
 	bool win32Initialized_ = false;
@@ -1482,7 +1515,7 @@ void Renderer::Run()
 		const auto frameStart = std::chrono::steady_clock::now();
 #endif
 
-		ImGui::SetCurrentContext(imgui);
+		imguiLayer_.SetCurrentContext(); // per frame
 		PumpRenderThreadMessages();
 
 		if (!g_running.load(std::memory_order_acquire))
@@ -1551,12 +1584,9 @@ void Renderer::Run()
 
 		ProcessQueuedImGuiInput(io);
 
-		ImGui_ImplDX11_NewFrame();
-		ImGui_ImplWin32_NewFrame();
-		ImGui::NewFrame();
-
+		imguiLayer_.BeginFrame();
 		DrawMainImGui(snapshot);
-		ImGui::Render();
+		imguiLayer_.EndFrame();
 
 #if RESIZE_DIAG_ENABLED
 		const auto imguiBuildEnd = std::chrono::steady_clock::now();
@@ -1581,7 +1611,7 @@ void Renderer::Run()
 		g_d3d.context->ClearRenderTargetView(
 			g_d3d.backBufferRTV.Get(), clearColor);
 
-		ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+		imguiLayer_.RenderDrawData();
 
 #if RESIZE_DIAG_ENABLED
 		const auto mainDrawEnd = std::chrono::steady_clock::now();
@@ -1598,8 +1628,7 @@ void Renderer::Run()
 				std::chrono::steady_clock::now();
 #endif
 
-			ImGui::UpdatePlatformWindows();
-			ImGui::RenderPlatformWindowsDefault();
+			imguiLayer_.RenderPlatformWindows();
 
 #if RESIZE_DIAG_ENABLED
 			const auto platformWindowsEnd =
