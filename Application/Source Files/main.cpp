@@ -27,6 +27,8 @@
 #include "backends/imgui_impl_win32.h"
 
 #include "ImGuiLayer.h"
+#include "InputQueue.h"
+
 
 #include "Diagnostics\ResizeDiag.h"
 
@@ -113,45 +115,6 @@ public:
 private:
 	SceneState& sceneState_;
 	const std::atomic<bool>& running_;
-};
-
-
-struct InputEvent
-{
-	UINT message = 0;
-	WPARAM wParam = 0;
-	LPARAM lParam = 0;
-	bool ctrl = false;
-	bool shift = false;
-	bool alt = false;
-};
-
-// -----------------------------------------------------------------------------
-// Input queue
-// -----------------------------------------------------------------------------
-
-class InputQueue final
-{
-public:
-	void Push(const InputEvent& event)
-	{
-		std::lock_guard lock(mutex_);
-		events_.push_back(event);
-	}
-
-	std::deque<InputEvent> TakeAll()
-	{
-		std::deque<InputEvent> events;
-		{
-			std::lock_guard lock(mutex_);
-			events.swap(events_);
-		}
-		return events;
-	}
-
-private:
-	std::mutex mutex_;
-	std::deque<InputEvent> events_;
 };
 
 struct D3DState
