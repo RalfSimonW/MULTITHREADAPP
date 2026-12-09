@@ -982,7 +982,7 @@ static void ProcessQueuedImGuiInput(ImGuiIO& io)
 // Dockspace and UI
 // -----------------------------------------------------------------------------
 
-static void DrawSceneWindow()
+static void DrawSceneWindow(D3DResources& d3d, HWND hwnd)
 {
 	if (!ImGui::Begin("Scene"))
 	{
@@ -1023,15 +1023,15 @@ static void DrawSceneWindow()
 				"Scene image request=%ux%u display=%.1fx%.1f texture=%ux%u generation=%llu",
 				width, height,
 				available.x, available.y,
-				g_d3d.sceneWidth, g_d3d.sceneHeight,
+				d3d.sceneWidth, d3d.sceneHeight,
 				ResizeDiag::sceneTextureGeneration);
 		}
 #endif
 
-		if (g_d3d.sceneSRV)
+		if (d3d.sceneSRV)
 		{
 			const ImTextureID textureId =
-				(ImTextureID)(intptr_t)g_d3d.sceneSRV.Get();
+				(ImTextureID)(intptr_t)d3d.sceneSRV.Get();
 
 			ImGui::Image(textureId, available);
 		}
@@ -1089,12 +1089,14 @@ static void BuildInitialDockLayout(
 }
 
 static void DrawMainImGui(
+	D3DResources& d3d,
+	HWND hwnd,
 	const std::shared_ptr<const SceneSnapshot>& snapshot)
 {
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-	const float titleHeight = 36.0f * DpiScale(g_hwnd);
-	const float buttonWidth = 48.0f * DpiScale(g_hwnd);
+	const float titleHeight = 36.0f * DpiScale(hwnd);
+	const float buttonWidth = 48.0f * DpiScale(hwnd);
 
 	ImGui::SetNextWindowPos(viewport->Pos);
 	ImGui::SetNextWindowSize(viewport->Size);
@@ -1124,7 +1126,7 @@ static void DrawMainImGui(
 		ImVec2(hostPos.x + hostSize.x, hostPos.y + titleHeight),
 		IM_COL32(32, 35, 43, 255));
 
-	ImGui::SetCursorPos(ImVec2(12.0f * DpiScale(g_hwnd), 0));
+	ImGui::SetCursorPos(ImVec2(12.0f * DpiScale(hwnd), 0));
 	ImGui::SetCursorPosY(
 		(titleHeight - ImGui::GetTextLineHeight()) * 0.5f);
 	ImGui::TextUnformatted("DX11 Scene Editor");
@@ -1136,25 +1138,25 @@ static void DrawMainImGui(
 		0.0f));
 
 	if (ImGui::Button("—", ImVec2(buttonWidth, titleHeight)))
-		PostMessageW(g_hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
+		PostMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
 
 	ImGui::SameLine(0.0f, 0.0f);
 
 	if (ImGui::Button(
-		IsZoomed(g_hwnd) ? "❐" : "□",
+		IsZoomed(hwnd) ? "❐" : "□",
 		ImVec2(buttonWidth, titleHeight)))
 	{
 		PostMessageW(
-			g_hwnd,
+			hwnd,
 			WM_SYSCOMMAND,
-			IsZoomed(g_hwnd) ? SC_RESTORE : SC_MAXIMIZE,
+			IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE,
 			0);
 	}
 
 	ImGui::SameLine(0.0f, 0.0f);
 
 	if (ImGui::Button("×", ImVec2(buttonWidth, titleHeight)))
-		PostMessageW(g_hwnd, WM_CLOSE, 0, 0);
+		PostMessageW(hwnd, WM_CLOSE, 0, 0);
 
 	const ImGuiID dockId = ImGui::GetID("MainDockspace");
 
@@ -1178,7 +1180,7 @@ static void DrawMainImGui(
 	ImGui::End();
 	ImGui::PopStyleVar(3);
 
-	DrawSceneWindow();
+	DrawSceneWindow(d3d, hwnd);
 	DrawInspectorWindow(snapshot);
 }
 
@@ -1338,7 +1340,7 @@ void Renderer::Run()
 		ProcessQueuedImGuiInput(io);
 
 		imguiLayer_.BeginFrame();
-		DrawMainImGui(snapshot);
+		DrawMainImGui(g_d3d, g_hwnd, snapshot);
 		imguiLayer_.EndFrame();
 
 #if RESIZE_DIAG_ENABLED
