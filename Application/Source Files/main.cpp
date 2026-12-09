@@ -710,20 +710,22 @@ bool ApplyMainResize(D3DResources& d3d)
 // Scene rendering: called on the render thread before ImGui::NewFrame.
 // -----------------------------------------------------------------------------
 
-static void RenderScene(const SceneSnapshot& snapshot)
+static void RenderScene(
+	D3DResources& d3d,
+	const SceneSnapshot& snapshot)
 {
-	if (!g_d3d.sceneRTV ||
-		!g_d3d.sceneRasterizerState ||
-		!g_d3d.sceneConstantBuffer)
+	if (!d3d.sceneRTV ||
+		!d3d.sceneRasterizerState ||
+		!d3d.sceneConstantBuffer)
 	{
 		return;
 	}
 
-	auto* context = g_d3d.context.Get();
+	auto* context = d3d.context.Get();
 
 	D3D11_VIEWPORT viewport{};
-	viewport.Width = static_cast<float>(g_d3d.sceneWidth);
-	viewport.Height = static_cast<float>(g_d3d.sceneHeight);
+	viewport.Width = static_cast<float>(d3d.sceneWidth);
+	viewport.Height = static_cast<float>(d3d.sceneHeight);
 	viewport.MinDepth = 0.0f;
 	viewport.MaxDepth = 1.0f;
 
@@ -733,16 +735,16 @@ static void RenderScene(const SceneSnapshot& snapshot)
 	context->PSSetShaderResources(0, 1, &nullSRV);
 
 	context->OMSetRenderTargets(
-		1, g_d3d.sceneRTV.GetAddressOf(), nullptr);
+		1, d3d.sceneRTV.GetAddressOf(), nullptr);
 	context->RSSetViewports(1, &viewport);
 
 	// Establish scene state explicitly instead of inheriting UI state.
-	context->RSSetState(g_d3d.sceneRasterizerState.Get());
+	context->RSSetState(d3d.sceneRasterizerState.Get());
 	context->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
 	context->OMSetDepthStencilState(nullptr, 0);
 
 	context->ClearRenderTargetView(
-		g_d3d.sceneRTV.Get(), clearColor);
+		d3d.sceneRTV.Get(), clearColor);
 
 	struct SceneConstants
 	{
@@ -754,7 +756,7 @@ static void RenderScene(const SceneSnapshot& snapshot)
 
 	D3D11_MAPPED_SUBRESOURCE mapped{};
 	const HRESULT mapHr = context->Map(
-		g_d3d.sceneConstantBuffer.Get(),
+		d3d.sceneConstantBuffer.Get(),
 		0,
 		D3D11_MAP_WRITE_DISCARD,
 		0,
@@ -770,16 +772,16 @@ static void RenderScene(const SceneSnapshot& snapshot)
 		constants->padding[1] = 0.0f;
 		constants->padding[2] = 0.0f;
 
-		context->Unmap(g_d3d.sceneConstantBuffer.Get(), 0);
+		context->Unmap(d3d.sceneConstantBuffer.Get(), 0);
 
 		context->IASetInputLayout(nullptr);
 		context->IASetPrimitiveTopology(
 			D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		context->VSSetShader(g_d3d.sceneVS.Get(), nullptr, 0);
+		context->VSSetShader(d3d.sceneVS.Get(), nullptr, 0);
 		context->VSSetConstantBuffers(
-			0, 1, g_d3d.sceneConstantBuffer.GetAddressOf());
-		context->PSSetShader(g_d3d.scenePS.Get(), nullptr, 0);
+			0, 1, d3d.sceneConstantBuffer.GetAddressOf());
+		context->PSSetShader(d3d.scenePS.Get(), nullptr, 0);
 
 		context->Draw(3, 0);
 	}
@@ -1323,7 +1325,7 @@ void Renderer::Run()
 		const auto renderSceneStart = std::chrono::steady_clock::now();
 #endif
 
-		RenderScene(*snapshot);
+		RenderScene(g_d3d, *snapshot);
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneEnd = std::chrono::steady_clock::now();
