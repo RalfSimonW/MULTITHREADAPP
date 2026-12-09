@@ -406,15 +406,15 @@ static bool CreateScenePipeline(D3DResources& d3d)
 // Offscreen scene texture
 // -----------------------------------------------------------------------------
 
-static bool ResizeSceneTexture(UINT width, UINT height)
+static bool ResizeSceneTexture(D3DResources& d3d, UINT width, UINT height)
 {
 	width = std::clamp<UINT>(width, 1, 8192);
 	height = std::clamp<UINT>(height, 1, 8192);
 
-	if (width == g_d3d.sceneWidth &&
-		height == g_d3d.sceneHeight &&
-		g_d3d.sceneRTV &&
-		g_d3d.sceneSRV)
+	if (width == d3d.sceneWidth &&
+		height == d3d.sceneHeight &&
+		d3d.sceneRTV &&
+		d3d.sceneSRV)
 	{
 		return true;
 	}
@@ -436,7 +436,7 @@ static bool ResizeSceneTexture(UINT width, UINT height)
 	ComPtr<ID3D11RenderTargetView> newRTV;
 	ComPtr<ID3D11ShaderResourceView> newSRV;
 
-	HRESULT hr = g_d3d.device->CreateTexture2D(
+	HRESULT hr = d3d.device->CreateTexture2D(
 		&textureDesc,
 		nullptr,
 		newTexture.GetAddressOf());
@@ -457,7 +457,7 @@ static bool ResizeSceneTexture(UINT width, UINT height)
 		static_cast<void*>(newTexture.Get()));
 #endif
 
-	hr = g_d3d.device->CreateRenderTargetView(
+	hr = d3d.device->CreateRenderTargetView(
 		newTexture.Get(),
 		nullptr,
 		newRTV.GetAddressOf());
@@ -474,7 +474,7 @@ static bool ResizeSceneTexture(UINT width, UINT height)
 		return false;
 	}
 
-	hr = g_d3d.device->CreateShaderResourceView(
+	hr = d3d.device->CreateShaderResourceView(
 		newTexture.Get(),
 		nullptr,
 		newSRV.GetAddressOf());
@@ -488,14 +488,14 @@ static bool ResizeSceneTexture(UINT width, UINT height)
 	// Detach the old texture from the pipeline before releasing it. The
 	// render thread should be the only thread executing D3D context calls.
 	ID3D11ShaderResourceView* nullSRV = nullptr;
-	g_d3d.context->PSSetShaderResources(0, 1, &nullSRV);
-	g_d3d.context->OMSetRenderTargets(0, nullptr, nullptr);
+	d3d.context->PSSetShaderResources(0, 1, &nullSRV);
+	d3d.context->OMSetRenderTargets(0, nullptr, nullptr);
 
-	g_d3d.sceneTexture = std::move(newTexture);
-	g_d3d.sceneRTV = std::move(newRTV);
-	g_d3d.sceneSRV = std::move(newSRV);
-	g_d3d.sceneWidth = width;
-	g_d3d.sceneHeight = height;
+	d3d.sceneTexture = std::move(newTexture);
+	d3d.sceneRTV = std::move(newRTV);
+	d3d.sceneSRV = std::move(newSRV);
+	d3d.sceneWidth = width;
+	d3d.sceneHeight = height;
 
 #if RESIZE_DIAG_ENABLED
 	const auto generation = ++ResizeDiag::sceneTextureGeneration;
@@ -504,9 +504,9 @@ static bool ResizeSceneTexture(UINT width, UINT height)
 		"Scene target replaced generation=%llu size=%ux%u texture=%p rtv=%p srv=%p",
 		generation,
 		width, height,
-		static_cast<void*>(g_d3d.sceneTexture.Get()),
-		static_cast<void*>(g_d3d.sceneRTV.Get()),
-		static_cast<void*>(g_d3d.sceneSRV.Get()));
+		static_cast<void*>(d3d.sceneTexture.Get()),
+		static_cast<void*>(d3d.sceneRTV.Get()),
+		static_cast<void*>(d3d.sceneSRV.Get()));
 #endif
 
 	return true;
@@ -583,7 +583,7 @@ static bool ApplySceneResize()
 	if (!settled && !intervalElapsed)
 		return true;
 
-	if (!ResizeSceneTexture(width, height))
+	if (!ResizeSceneTexture(g_d3d, width, height))
 		return false;
 
 	lastApplyTime = now;
@@ -1227,7 +1227,7 @@ void Renderer::Run()
 
 	if (!CreateD3D(g_hwnd, g_d3d) ||
 		!CreateScenePipeline(g_d3d) ||
-		!ResizeSceneTexture(640, 480))
+		!ResizeSceneTexture(g_d3d, 640, 480))
 	{
 		g_running.store(false, std::memory_order_release);
 		return;
