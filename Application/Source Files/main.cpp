@@ -512,7 +512,7 @@ static bool ResizeSceneTexture(D3DResources& d3d, UINT width, UINT height)
 	return true;
 }
 
-static bool ApplySceneResize()
+static bool ApplySceneResize(D3DResources& d3d)
 {
 	static uint64_t lastObservedRequest = 0;
 	static auto lastRequestChange = std::chrono::steady_clock::now();
@@ -556,7 +556,7 @@ static bool ApplySceneResize()
 			"mainApplied=0x%016llX (%ux%u)",
 			static_cast<unsigned long long>(request),
 			width, height,
-			g_d3d.sceneWidth, g_d3d.sceneHeight,
+			d3d.sceneWidth, d3d.sceneHeight,
 			static_cast<unsigned long long>(mainRequest),
 			mainWidth, mainHeight,
 			static_cast<unsigned long long>(mainApplied),
@@ -567,8 +567,8 @@ static bool ApplySceneResize()
 	if (width == 0 || height == 0)
 		return true;
 
-	if (width == g_d3d.sceneWidth &&
-		height == g_d3d.sceneHeight)
+	if (width == d3d.sceneWidth &&
+		height == d3d.sceneHeight)
 	{
 		return true;
 	}
@@ -583,7 +583,7 @@ static bool ApplySceneResize()
 	if (!settled && !intervalElapsed)
 		return true;
 
-	if (!ResizeSceneTexture(g_d3d, width, height))
+	if (!ResizeSceneTexture(d3d, width, height))
 		return false;
 
 	lastApplyTime = now;
@@ -595,7 +595,7 @@ static bool ApplySceneResize()
 // Main swap-chain resize
 // -----------------------------------------------------------------------------
 
-bool ApplyMainResize()
+bool ApplyMainResize(D3DResources& d3d)
 {
 	static bool hasResizeAttempt = false;
 	static auto lastResizeAttempt =
@@ -615,8 +615,8 @@ bool ApplyMainResize()
 	const bool forceResize =
 		g_forceMainResize.exchange(false, std::memory_order_acq_rel);
 
-	if (width == g_d3d.backBufferWidth &&
-		height == g_d3d.backBufferHeight)
+	if (width == d3d.backBufferWidth &&
+		height == d3d.backBufferHeight)
 	{
 #if RESIZE_DIAG_ENABLED
 		// No ResizeBuffers call is needed; this requested size is already applied.
@@ -644,8 +644,8 @@ bool ApplyMainResize()
 	hasResizeAttempt = true;
 	lastResizeAttempt = now;
 
-	g_d3d.context->OMSetRenderTargets(0, nullptr, nullptr);
-	g_d3d.backBufferRTV.Reset();
+	d3d.context->OMSetRenderTargets(0, nullptr, nullptr);
+	d3d.backBufferRTV.Reset();
 
 #if RESIZE_DIAG_ENABLED
 	const auto resizeNumber = ++ResizeDiag::resizeBuffersCount;
@@ -664,7 +664,7 @@ bool ApplyMainResize()
 	const auto resizeStart = std::chrono::steady_clock::now();
 #endif
 
-	const HRESULT resizeHr = g_d3d.swapChain->ResizeBuffers(
+	const HRESULT resizeHr = d3d.swapChain->ResizeBuffers(
 		0, width, height, DXGI_FORMAT_UNKNOWN, 0);
 
 #if RESIZE_DIAG_ENABLED
@@ -693,7 +693,7 @@ bool ApplyMainResize()
 		return false;
 	}
 
-	if (!CreateBackBufferRTV(g_d3d))
+	if (!CreateBackBufferRTV(d3d))
 		return false;
 
 #if RESIZE_DIAG_ENABLED
@@ -1276,7 +1276,7 @@ void Renderer::Run()
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize())
+		if (!ApplyMainResize(g_d3d))
 		{
 			g_running.store(false, std::memory_order_release);
 			break;
@@ -1290,7 +1290,7 @@ void Renderer::Run()
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize();
+		const bool sceneResizeOk = ApplySceneResize(g_d3d);
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
