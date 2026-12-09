@@ -58,8 +58,6 @@ static std::atomic<bool> g_forceMainResize{ false };
 
 static InputQueue g_inputQueue;
 
-static D3DResources g_d3d;
-
 // Pack width and height into one atomic 64-bit value.
 static uint64_t PackSize(UINT width, UINT height)
 {
@@ -1218,6 +1216,7 @@ public:
 
 private:
 	ImGuiLayer imguiLayer_;
+	D3DResources d3d_;
 };
 
 // -----------------------------------------------------------------------------
@@ -1229,9 +1228,9 @@ void Renderer::Run()
 	MSG initialMessage{};
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
 
-	if (!CreateD3D(g_hwnd, g_d3d) ||
-		!CreateScenePipeline(g_d3d) ||
-		!ResizeSceneTexture(g_d3d, 640, 480))
+	if (!CreateD3D(g_hwnd, d3d_) ||
+		!CreateScenePipeline(d3d_) ||
+		!ResizeSceneTexture(d3d_, 640, 480))
 	{
 		g_running.store(false, std::memory_order_release);
 		return;
@@ -1240,8 +1239,8 @@ void Renderer::Run()
 	// Context / style / backend initialization block
 	if (!imguiLayer_.Initialize(
 		g_hwnd,
-		g_d3d.device.Get(),
-		g_d3d.context.Get()))
+		d3d_.device.Get(),
+		d3d_.context.Get()))
 	{
 		g_running.store(false, std::memory_order_release);
 		return;
@@ -1280,7 +1279,7 @@ void Renderer::Run()
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize(g_d3d))
+		if (!ApplyMainResize(d3d_))
 		{
 			g_running.store(false, std::memory_order_release);
 			break;
@@ -1294,7 +1293,7 @@ void Renderer::Run()
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize(g_d3d);
+		const bool sceneResizeOk = ApplySceneResize(d3d_);
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
@@ -1327,7 +1326,7 @@ void Renderer::Run()
 		const auto renderSceneStart = std::chrono::steady_clock::now();
 #endif
 
-		RenderScene(g_d3d, *snapshot);
+		RenderScene(d3d_, *snapshot);
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneEnd = std::chrono::steady_clock::now();
@@ -1340,7 +1339,7 @@ void Renderer::Run()
 		ProcessQueuedImGuiInput(io);
 
 		imguiLayer_.BeginFrame();
-		DrawMainImGui(g_d3d, g_hwnd, snapshot);
+		DrawMainImGui(d3d_, g_hwnd, snapshot);
 		imguiLayer_.EndFrame();
 
 #if RESIZE_DIAG_ENABLED
@@ -1353,18 +1352,18 @@ void Renderer::Run()
 
 		const float clearColor[] = { 0.12f, 0.13f, 0.16f, 1.0f };
 
-		g_d3d.context->OMSetRenderTargets(
-			1, g_d3d.backBufferRTV.GetAddressOf(), nullptr);
+		d3d_.context->OMSetRenderTargets(
+			1, d3d_.backBufferRTV.GetAddressOf(), nullptr);
 
 		D3D11_VIEWPORT viewport{};
-		viewport.Width = static_cast<float>(g_d3d.backBufferWidth);
-		viewport.Height = static_cast<float>(g_d3d.backBufferHeight);
+		viewport.Width = static_cast<float>(d3d_.backBufferWidth);
+		viewport.Height = static_cast<float>(d3d_.backBufferHeight);
 		viewport.MinDepth = 0.0f;
 		viewport.MaxDepth = 1.0f;
 
-		g_d3d.context->RSSetViewports(1, &viewport);
-		g_d3d.context->ClearRenderTargetView(
-			g_d3d.backBufferRTV.Get(), clearColor);
+		d3d_.context->RSSetViewports(1, &viewport);
+		d3d_.context->ClearRenderTargetView(
+			d3d_.backBufferRTV.Get(), clearColor);
 
 		imguiLayer_.RenderDrawData();
 
@@ -1401,7 +1400,7 @@ void Renderer::Run()
 #endif
 
 		const HRESULT presentHr =
-			g_d3d.swapChain->Present(1, 0);
+			d3d_.swapChain->Present(1, 0);
 
 #if RESIZE_DIAG_ENABLED
 		const auto presentEnd = std::chrono::steady_clock::now();
@@ -1440,13 +1439,13 @@ void Renderer::Run()
 	// Platform-window destruction, backend shutdown, and context destruction 
 	imguiLayer_.Shutdown();
 
-	if (g_d3d.context)
+	if (d3d_.context)
 	{
-		g_d3d.context->ClearState();
-		g_d3d.context->Flush();
+		d3d_.context->ClearState();
+		d3d_.context->Flush();
 	}
 
-	g_d3d = D3DResources{};
+	d3d_ = D3DResources{};
 }
 
 // -----------------------------------------------------------------------------
