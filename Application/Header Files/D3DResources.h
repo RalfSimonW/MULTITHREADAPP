@@ -7,6 +7,7 @@
 class D3DResources final
 {
 public:
+    bool Initialize(HWND hwnd);
     bool CreateBackBufferRTV();
 
 public:

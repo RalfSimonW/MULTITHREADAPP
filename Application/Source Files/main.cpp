@@ -111,88 +111,6 @@ static void LogHr(const char* operation, HRESULT hr)
 }
 
 // -----------------------------------------------------------------------------
-// D3D11 device and main swap chain
-// -----------------------------------------------------------------------------
-
-static bool CreateD3D(HWND hwnd, D3DResources& d3d)
-{
-	RECT rc{};
-	GetClientRect(hwnd, &rc);
-
-	const UINT width = std::max<UINT>(
-		1, static_cast<UINT>(rc.right - rc.left));
-	const UINT height = std::max<UINT>(
-		1, static_cast<UINT>(rc.bottom - rc.top));
-
-	DXGI_SWAP_CHAIN_DESC swapDesc{};
-	swapDesc.BufferDesc.Width = width;
-	swapDesc.BufferDesc.Height = height;
-	swapDesc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-	swapDesc.BufferDesc.RefreshRate.Numerator = 60;
-	swapDesc.BufferDesc.RefreshRate.Denominator = 1;
-	swapDesc.SampleDesc.Count = 1;
-	swapDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-	swapDesc.BufferCount = 2;
-	swapDesc.OutputWindow = hwnd;
-	swapDesc.Windowed = TRUE;
-	swapDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
-
-	const D3D_FEATURE_LEVEL requestedLevels[] =
-	{
-		D3D_FEATURE_LEVEL_11_1,
-		D3D_FEATURE_LEVEL_11_0
-	};
-
-	D3D_FEATURE_LEVEL featureLevel{};
-	UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
-
-	HRESULT hr = D3D11CreateDeviceAndSwapChain(
-		nullptr,
-		D3D_DRIVER_TYPE_HARDWARE,
-		nullptr,
-		flags,
-		requestedLevels,
-		static_cast<UINT>(std::size(requestedLevels)),
-		D3D11_SDK_VERSION,
-		&swapDesc,
-		d3d.swapChain.GetAddressOf(),
-		d3d.device.GetAddressOf(),
-		&featureLevel,
-		d3d.context.GetAddressOf());
-
-	// Some older runtimes reject the 11_1 feature-level value.
-	if (hr == E_INVALIDARG)
-	{
-		const D3D_FEATURE_LEVEL fallbackLevels[] =
-		{
-			D3D_FEATURE_LEVEL_11_0
-		};
-
-		hr = D3D11CreateDeviceAndSwapChain(
-			nullptr,
-			D3D_DRIVER_TYPE_HARDWARE,
-			nullptr,
-			flags,
-			fallbackLevels,
-			1,
-			D3D11_SDK_VERSION,
-			&swapDesc,
-			d3d.swapChain.GetAddressOf(),
-			d3d.device.GetAddressOf(),
-			&featureLevel,
-			d3d.context.GetAddressOf());
-	}
-
-	if (FAILED(hr))
-	{
-		LogHr("D3D11CreateDeviceAndSwapChain", hr);
-		return false;
-	}
-
-	return d3d.CreateBackBufferRTV();
-}
-
-// -----------------------------------------------------------------------------
 // Scene shaders and pipeline
 // -----------------------------------------------------------------------------
 
@@ -1180,7 +1098,7 @@ void Renderer::Run()
 	MSG initialMessage{};
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
 
-	if (!CreateD3D(g_hwnd, d3d_) ||
+	if (!d3d_.Initialize(g_hwnd) ||
 		!CreateScenePipeline(d3d_) ||
 		!ResizeSceneTexture(d3d_, 640, 480))
 	{
