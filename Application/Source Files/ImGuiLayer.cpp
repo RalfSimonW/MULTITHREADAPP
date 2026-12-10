@@ -1,10 +1,13 @@
 #include "ImGuiLayer.h"
 #include "SceneState.h"
-
+#include <InputQueue.h>
 
 #include "imgui.h"
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
+
+#include <deque>
+#include <windowsx.h>
 
 namespace
 {
@@ -122,6 +125,116 @@ void ImGuiLayer::RenderPlatformWindows()
     ImGui::RenderPlatformWindowsDefault();
 }
 
+void ImGuiLayer::ProcessQueuedInput(InputQueue& inputQueue)
+{
+
+	const std::deque<InputEvent> events = inputQueue.TakeAll();
+
+	for (const InputEvent& event : events)
+	{
+		ImGuiIO& io = ImGui::GetIO();
+		switch (event.message)
+		{
+		case WM_MOUSEMOVE:
+			io.AddMousePosEvent(
+				static_cast<float>(GET_X_LPARAM(event.lParam)),
+				static_cast<float>(GET_Y_LPARAM(event.lParam)));
+			break;
+
+		case WM_LBUTTONDOWN:
+		case WM_LBUTTONUP:
+			io.AddMouseButtonEvent(
+				0, event.message == WM_LBUTTONDOWN);
+			break;
+
+		case WM_RBUTTONDOWN:
+		case WM_RBUTTONUP:
+			io.AddMouseButtonEvent(
+				1, event.message == WM_RBUTTONDOWN);
+			break;
+
+		case WM_MBUTTONDOWN:
+		case WM_MBUTTONUP:
+			io.AddMouseButtonEvent(
+				2, event.message == WM_MBUTTONDOWN);
+			break;
+
+		case WM_XBUTTONDOWN:
+		case WM_XBUTTONUP:
+		{
+			const int button =
+				GET_XBUTTON_WPARAM(event.wParam) == XBUTTON1 ? 3 : 4;
+			io.AddMouseButtonEvent(
+				button, event.message == WM_XBUTTONDOWN);
+			break;
+		}
+
+		case WM_MOUSEWHEEL:
+			io.AddMouseWheelEvent(
+				0.0f,
+				static_cast<float>(
+					GET_WHEEL_DELTA_WPARAM(event.wParam)) /
+				static_cast<float>(WHEEL_DELTA));
+			break;
+
+		case WM_MOUSEHWHEEL:
+			io.AddMouseWheelEvent(
+				static_cast<float>(
+					GET_WHEEL_DELTA_WPARAM(event.wParam)) /
+				static_cast<float>(WHEEL_DELTA),
+				0.0f);
+			break;
+
+		case WM_KEYDOWN:
+		case WM_SYSKEYDOWN:
+		case WM_KEYUP:
+		case WM_SYSKEYUP:
+		{
+			const bool down =
+				event.message == WM_KEYDOWN ||
+				event.message == WM_SYSKEYDOWN;
+
+			const ImGuiKey key = KeyFromVirtualKey(event.wParam);
+			if (key != ImGuiKey_None)
+				io.AddKeyEvent(key, down);
+
+			io.AddKeyEvent(ImGuiMod_Ctrl, event.ctrl);
+			io.AddKeyEvent(ImGuiMod_Shift, event.shift);
+			io.AddKeyEvent(ImGuiMod_Alt, event.alt);
+			break;
+		}
+
+		case WM_CHAR:
+			io.AddInputCharacterUTF16(
+				static_cast<unsigned short>(event.wParam));
+			break;
+
+		case WM_SETFOCUS:
+			io.AddFocusEvent(true);
+			break;
+
+		case WM_KILLFOCUS:
+			//io.AddFocusEvent(false);
+			//break;
+		{
+			HWND nextWindow = reinterpret_cast<HWND>(event.wParam);
+			DWORD nextProcessId = 0;
+
+			if (nextWindow)
+				GetWindowThreadProcessId(nextWindow, &nextProcessId);
+
+			// Don't report app-wide focus loss when focus is moving to another
+			// window belonging to this application, such as a detached ImGui viewport.
+			if (!nextWindow || nextProcessId != GetCurrentProcessId())
+				io.AddFocusEvent(false);
+
+			break;
+		}
+
+		} // switch
+	}
+}
+
 void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
 {
     if (!ImGui::Begin("Inspector"))
@@ -141,3 +254,73 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
     ImGui::End();
 }
 
+ImGuiKey ImGuiLayer::KeyFromVirtualKey(WPARAM vk)
+{
+	if (vk >= 'A' && vk <= 'Z')
+		return static_cast<ImGuiKey>(ImGuiKey_A + (vk - 'A'));
+
+	if (vk >= '0' && vk <= '9')
+		return static_cast<ImGuiKey>(ImGuiKey_0 + (vk - '0'));
+
+	if (vk >= VK_F1 && vk <= VK_F12)
+		return static_cast<ImGuiKey>(ImGuiKey_F1 + (vk - VK_F1));
+
+	switch (vk)
+	{
+	case VK_TAB: return ImGuiKey_Tab;
+	case VK_LEFT: return ImGuiKey_LeftArrow;
+	case VK_RIGHT: return ImGuiKey_RightArrow;
+	case VK_UP: return ImGuiKey_UpArrow;
+	case VK_DOWN: return ImGuiKey_DownArrow;
+	case VK_PRIOR: return ImGuiKey_PageUp;
+	case VK_NEXT: return ImGuiKey_PageDown;
+	case VK_HOME: return ImGuiKey_Home;
+	case VK_END: return ImGuiKey_End;
+	case VK_INSERT: return ImGuiKey_Insert;
+	case VK_DELETE: return ImGuiKey_Delete;
+	case VK_BACK: return ImGuiKey_Backspace;
+	case VK_SPACE: return ImGuiKey_Space;
+	case VK_RETURN: return ImGuiKey_Enter;
+	case VK_ESCAPE: return ImGuiKey_Escape;
+	case VK_OEM_7: return ImGuiKey_Apostrophe;
+	case VK_OEM_COMMA: return ImGuiKey_Comma;
+	case VK_OEM_MINUS: return ImGuiKey_Minus;
+	case VK_OEM_PERIOD: return ImGuiKey_Period;
+	case VK_OEM_2: return ImGuiKey_Slash;
+	case VK_OEM_1: return ImGuiKey_Semicolon;
+	case VK_OEM_PLUS: return ImGuiKey_Equal;
+	case VK_OEM_4: return ImGuiKey_LeftBracket;
+	case VK_OEM_5: return ImGuiKey_Backslash;
+	case VK_OEM_6: return ImGuiKey_RightBracket;
+	case VK_OEM_3: return ImGuiKey_GraveAccent;
+	case VK_CAPITAL: return ImGuiKey_CapsLock;
+	case VK_SCROLL: return ImGuiKey_ScrollLock;
+	case VK_NUMLOCK: return ImGuiKey_NumLock;
+	case VK_SNAPSHOT: return ImGuiKey_PrintScreen;
+	case VK_PAUSE: return ImGuiKey_Pause;
+	case VK_NUMPAD0: return ImGuiKey_Keypad0;
+	case VK_NUMPAD1: return ImGuiKey_Keypad1;
+	case VK_NUMPAD2: return ImGuiKey_Keypad2;
+	case VK_NUMPAD3: return ImGuiKey_Keypad3;
+	case VK_NUMPAD4: return ImGuiKey_Keypad4;
+	case VK_NUMPAD5: return ImGuiKey_Keypad5;
+	case VK_NUMPAD6: return ImGuiKey_Keypad6;
+	case VK_NUMPAD7: return ImGuiKey_Keypad7;
+	case VK_NUMPAD8: return ImGuiKey_Keypad8;
+	case VK_NUMPAD9: return ImGuiKey_Keypad9;
+	case VK_DECIMAL: return ImGuiKey_KeypadDecimal;
+	case VK_DIVIDE: return ImGuiKey_KeypadDivide;
+	case VK_MULTIPLY: return ImGuiKey_KeypadMultiply;
+	case VK_SUBTRACT: return ImGuiKey_KeypadSubtract;
+	case VK_ADD: return ImGuiKey_KeypadAdd;
+	case VK_LSHIFT: return ImGuiKey_LeftShift;
+	case VK_RSHIFT: return ImGuiKey_RightShift;
+	case VK_LCONTROL: return ImGuiKey_LeftCtrl;
+	case VK_RCONTROL: return ImGuiKey_RightCtrl;
+	case VK_LMENU: return ImGuiKey_LeftAlt;
+	case VK_RMENU: return ImGuiKey_RightAlt;
+	case VK_LWIN: return ImGuiKey_LeftSuper;
+	case VK_RWIN: return ImGuiKey_RightSuper;
+	default: return ImGuiKey_None;
+	}
+}

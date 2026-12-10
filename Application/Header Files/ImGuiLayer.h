@@ -2,9 +2,11 @@
 
 #include <windows.h>
 #include <d3d11.h>
+#include <imgui.h>
 
 struct ImGuiContext;
 struct SceneSnapshot;
+class InputQueue;
 
 class ImGuiLayer final
 {
@@ -23,9 +25,13 @@ public:
     void RenderDrawData();
     void RenderPlatformWindows();
 
+    void ProcessQueuedInput(InputQueue& inputQueue);
+
     void DrawInspectorWindow(const SceneSnapshot* snapshot);
 
 private:
+    ImGuiKey KeyFromVirtualKey(WPARAM vk);	
+
     ImGuiContext* context_ = nullptr;
     bool win32Initialized_ = false;
     bool dx11Initialized_ = false;
