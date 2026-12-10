@@ -109,85 +109,6 @@ static void LogHr(const char* operation, HRESULT hr)
 	Log(text);
 }
 
-static bool ApplySceneResize(D3DResources& d3d)
-{
-	static uint64_t lastObservedRequest = 0;
-	static auto lastRequestChange = std::chrono::steady_clock::now();
-	static auto lastApplyTime = std::chrono::steady_clock::time_point{};
-	static bool hasApplied = false;
-
-	const uint64_t request =
-		g_mainResizeRequest.load(std::memory_order_acquire);
-
-	const auto now = std::chrono::steady_clock::now();
-
-	const bool requestChanged = request != lastObservedRequest;
-	if (requestChanged)
-	{
-		lastObservedRequest = request;
-		lastRequestChange = now;
-	}
-
-	UINT width = 0;
-	UINT height = 0;
-	UnpackSize(request, width, height);
-
-#if RESIZE_DIAG_ENABLED
-	if (requestChanged)
-	{
-		UINT mainWidth = 0;
-		UINT mainHeight = 0;
-		const uint64_t mainRequest =
-			g_mainResizeRequest.load(std::memory_order_acquire);
-		UnpackSize(mainRequest, mainWidth, mainHeight);
-
-		UINT appliedWidth = 0;
-		UINT appliedHeight = 0;
-		const uint64_t mainApplied =
-			ResizeDiag::mainResizeAppliedSize.load(std::memory_order_acquire);
-		UnpackSize(mainApplied, appliedWidth, appliedHeight);
-
-		ResizeDiag::Log(
-			"ApplySceneResize request=0x%016llX requested=%ux%u "
-			"sceneCurrent=%ux%u mainRequest=0x%016llX (%ux%u) "
-			"mainApplied=0x%016llX (%ux%u)",
-			static_cast<unsigned long long>(request),
-			width, height,
-			d3d.sceneWidth, d3d.sceneHeight,
-			static_cast<unsigned long long>(mainRequest),
-			mainWidth, mainHeight,
-			static_cast<unsigned long long>(mainApplied),
-			appliedWidth, appliedHeight);
-	}
-#endif
-
-	if (width == 0 || height == 0)
-		return true;
-
-	if (width == d3d.sceneWidth &&
-		height == d3d.sceneHeight)
-	{
-		return true;
-	}
-
-	constexpr auto updateInterval = std::chrono::milliseconds(50);
-	constexpr auto settleDelay = std::chrono::milliseconds(120);
-
-	const bool settled = now - lastRequestChange >= settleDelay;
-	const bool intervalElapsed =
-		!hasApplied || now - lastApplyTime >= updateInterval;
-
-	if (!settled && !intervalElapsed)
-		return true;
-
-	if (!d3d.ResizeSceneTexture(width, height))
-		return false;
-
-	lastApplyTime = now;
-	hasApplied = true;
-	return true;
-}
-
 // -----------------------------------------------------------------------------
 // Main swap-chain resize
 // -----------------------------------------------------------------------------
@@ -812,10 +733,16 @@ class Renderer final
 {
 public:
 	void Run();
+	bool ApplySceneResize();
 
 private:
 	ImGuiLayer imguiLayer_;
 	D3DResources d3d_;
+
+	uint64_t lastObservedRequest = 0;
+	std::chrono::steady_clock::time_point lastRequestChange = std::chrono::steady_clock::now();
+	std::chrono::steady_clock::time_point lastApplyTime = std::chrono::steady_clock::time_point{};
+	bool hasApplied = false;
 };
 
 // -----------------------------------------------------------------------------
@@ -892,7 +819,7 @@ void Renderer::Run()
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize(d3d_);
+		const bool sceneResizeOk = ApplySceneResize();
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
@@ -1045,6 +972,80 @@ void Renderer::Run()
 	}
 
 	d3d_ = D3DResources{};
+}
+
+bool Renderer::ApplySceneResize()
+{
+	const uint64_t request =
+		g_mainResizeRequest.load(std::memory_order_acquire);
+
+	const auto now = std::chrono::steady_clock::now();
+
+	const bool requestChanged = request != lastObservedRequest;
+	if (requestChanged)
+	{
+		lastObservedRequest = request;
+		lastRequestChange = now;
+	}
+
+	UINT width = 0;
+	UINT height = 0;
+	UnpackSize(request, width, height);
+
+#if RESIZE_DIAG_ENABLED
+	if (requestChanged)
+	{
+		UINT mainWidth = 0;
+		UINT mainHeight = 0;
+		const uint64_t mainRequest =
+			g_mainResizeRequest.load(std::memory_order_acquire);
+		UnpackSize(mainRequest, mainWidth, mainHeight);
+
+		UINT appliedWidth = 0;
+		UINT appliedHeight = 0;
+		const uint64_t mainApplied =
+			ResizeDiag::mainResizeAppliedSize.load(std::memory_order_acquire);
+		UnpackSize(mainApplied, appliedWidth, appliedHeight);
+
+		ResizeDiag::Log(
+			"ApplySceneResize request=0x%016llX requested=%ux%u "
+			"sceneCurrent=%ux%u mainRequest=0x%016llX (%ux%u) "
+			"mainApplied=0x%016llX (%ux%u)",
+			static_cast<unsigned long long>(request),
+			width, height,
+			d3d_.sceneWidth, d3d_.sceneHeight,
+			static_cast<unsigned long long>(mainRequest),
+			mainWidth, mainHeight,
+			static_cast<unsigned long long>(mainApplied),
+			appliedWidth, appliedHeight);
+	}
+#endif
+
+	if (width == 0 || height == 0)
+		return true;
+
+	if (width == d3d_.sceneWidth &&
+		height == d3d_.sceneHeight)
+	{
+		return true;
+	}
+
+	constexpr auto updateInterval = std::chrono::milliseconds(50);
+	constexpr auto settleDelay = std::chrono::milliseconds(120);
+
+	const bool settled = now - lastRequestChange >= settleDelay;
+	const bool intervalElapsed =
+		!hasApplied || now - lastApplyTime >= updateInterval;
+
+	if (!settled && !intervalElapsed)
+		return true;
+
+	if (!d3d_.ResizeSceneTexture(width, height))
+		return false;
+
+	lastApplyTime = now;
+	hasApplied = true;
+	return true;
 }
 
 // -----------------------------------------------------------------------------
