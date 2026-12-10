@@ -110,54 +110,6 @@ static void LogHr(const char* operation, HRESULT hr)
 	Log(text);
 }
 
-static bool CreateBackBufferRTV(D3DResources& d3d)
-{
-	ComPtr<ID3D11Texture2D> backBuffer;
-
-	HRESULT hr = d3d.swapChain->GetBuffer(
-		0, IID_PPV_ARGS(backBuffer.GetAddressOf()));
-
-	if (FAILED(hr))
-	{
-		LogHr("GetBuffer(back buffer)", hr);
-		return false;
-	}
-
-	D3D11_TEXTURE2D_DESC desc{};
-	backBuffer->GetDesc(&desc);
-
-#if RESIZE_DIAG_ENABLED
-	const auto total = ++ResizeDiag::rtvCreateCount;
-	const auto number = ++ResizeDiag::mainRtvCreateCount;
-
-	ResizeDiag::Log(
-		"MainSwapChainRTV #%llu total=%llu begin size=%ux%u resource=%p",
-		number, total, desc.Width, desc.Height,
-		static_cast<void*>(backBuffer.Get()));
-#endif
-
-	ComPtr<ID3D11RenderTargetView> newRTV;
-	hr = d3d.device->CreateRenderTargetView(
-		backBuffer.Get(), nullptr, newRTV.GetAddressOf());
-
-#if RESIZE_DIAG_ENABLED
-	ResizeDiag::Log(
-		"MainSwapChainRTV #%llu end hr=0x%08X",
-		number, static_cast<unsigned int>(hr));
-#endif
-
-	if (FAILED(hr))
-	{
-		LogHr("CreateRenderTargetView(back buffer)", hr);
-		return false;
-	}
-
-	d3d.backBufferRTV = std::move(newRTV);
-	d3d.backBufferWidth = desc.Width;
-	d3d.backBufferHeight = desc.Height;
-	return true;
-}
-
 // -----------------------------------------------------------------------------
 // D3D11 device and main swap chain
 // -----------------------------------------------------------------------------
@@ -237,7 +189,7 @@ static bool CreateD3D(HWND hwnd, D3DResources& d3d)
 		return false;
 	}
 
-	return CreateBackBufferRTV(d3d);
+	return d3d.CreateBackBufferRTV();
 }
 
 // -----------------------------------------------------------------------------
@@ -691,7 +643,7 @@ bool ApplyMainResize(D3DResources& d3d)
 		return false;
 	}
 
-	if (!CreateBackBufferRTV(d3d))
+	if (!d3d.CreateBackBufferRTV())
 		return false;
 
 #if RESIZE_DIAG_ENABLED
