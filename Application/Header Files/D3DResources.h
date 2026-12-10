@@ -11,6 +11,8 @@ public:
     bool CreateBackBufferRTV();
     bool CreateScenePipeline();
 
+    bool ResizeSceneTexture(UINT width, UINT height);
+
 public:
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
