@@ -9,6 +9,7 @@ class D3DResources final
 public:
     bool Initialize(HWND hwnd);
     bool CreateBackBufferRTV();
+    bool CreateScenePipeline();
 
 public:
     Microsoft::WRL::ComPtr<ID3D11Device> device;

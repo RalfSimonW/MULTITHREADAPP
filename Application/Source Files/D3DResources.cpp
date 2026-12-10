@@ -1,5 +1,8 @@
 #include "D3DResources.h"
 #include <algorithm>
+#include <d3dcompiler.h>
+#include <cstring>
+
 
 using Microsoft::WRL::ComPtr;
 
@@ -21,6 +24,44 @@ static void LogHr(const char* operation, HRESULT hr)
 		"%s failed (HRESULT=0x%08lX)",
 		operation, static_cast<unsigned long>(hr));
 	Log(text);
+}
+
+// -----------------------------------------------------------------------------
+// Scene shaders and pipeline
+// -----------------------------------------------------------------------------
+
+static bool CompileShader(
+	const char* source,
+	const char* entryPoint,
+	const char* target,
+	ComPtr<ID3DBlob>& bytecode)
+{
+	ComPtr<ID3DBlob> errors;
+
+	const HRESULT hr = D3DCompile(
+		source,
+		std::strlen(source),
+		nullptr,
+		nullptr,
+		nullptr,
+		entryPoint,
+		target,
+		D3DCOMPILE_ENABLE_STRICTNESS,
+		0,
+		bytecode.GetAddressOf(),
+		errors.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		if (errors)
+			OutputDebugStringA(
+				static_cast<const char*>(errors->GetBufferPointer()));
+
+		LogHr("D3DCompile", hr);
+		return false;
+	}
+
+	return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -149,5 +190,127 @@ bool D3DResources::CreateBackBufferRTV()
 	backBufferRTV = std::move(newRTV);
 	backBufferWidth = desc.Width;
 	backBufferHeight = desc.Height;
+	return true;
+}
+
+bool D3DResources::CreateScenePipeline()
+{
+	static constexpr char shaderSource[] = R"(
+        cbuffer SceneConstants : register(b0)
+        {
+            float angle;
+            float3 padding;
+        };
+
+        struct VSOutput
+        {
+            float4 position : SV_Position;
+            float4 color    : COLOR0;
+        };
+
+        VSOutput VSMain(uint vertexId : SV_VertexID)
+        {
+            const float2 positions[3] =
+            {
+                float2( 0.0,  0.65),
+                float2( 0.65, -0.65),
+                float2(-0.65, -0.65)
+            };
+
+            const float4 colors[3] =
+            {
+                float4(1.0, 0.25, 0.20, 1.0),
+                float4(0.20, 1.0, 0.30, 1.0),
+                float4(0.20, 0.45, 1.0, 1.0)
+            };
+
+            float s = sin(angle);
+            float c = cos(angle);
+
+            float2 p = positions[vertexId];
+            float2 rotated = float2(
+                p.x * c - p.y * s,
+                p.x * s + p.y * c);
+
+            VSOutput output;
+            output.position = float4(rotated, 0.0, 1.0);
+            output.color = colors[vertexId];
+            return output;
+        }
+
+        float4 PSMain(VSOutput input) : SV_Target
+        {
+            return input.color;
+        }
+    )";
+
+	ComPtr<ID3DBlob> vsBytecode;
+	ComPtr<ID3DBlob> psBytecode;
+
+	if (!CompileShader(shaderSource, "VSMain", "vs_5_0", vsBytecode))
+		return false;
+
+	if (!CompileShader(shaderSource, "PSMain", "ps_5_0", psBytecode))
+		return false;
+
+	HRESULT hr = device->CreateVertexShader(
+		vsBytecode->GetBufferPointer(),
+		vsBytecode->GetBufferSize(),
+		nullptr,
+		sceneVS.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		LogHr("CreateVertexShader", hr);
+		return false;
+	}
+
+	hr = device->CreatePixelShader(
+		psBytecode->GetBufferPointer(),
+		psBytecode->GetBufferSize(),
+		nullptr,
+		scenePS.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		LogHr("CreatePixelShader", hr);
+		return false;
+	}
+
+	D3D11_BUFFER_DESC bufferDesc{};
+	bufferDesc.ByteWidth = 16;
+	bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
+	bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+
+	hr = device->CreateBuffer(
+		&bufferDesc,
+		nullptr,
+		sceneConstantBuffer.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		LogHr("CreateBuffer(scene constants)", hr);
+		return false;
+	}
+
+	// Explicitly disable culling. The scene pass sets this state every frame,
+	// rather than depending on state left by ImGui or another pass.
+	D3D11_RASTERIZER_DESC rasterDesc{};
+	rasterDesc.FillMode = D3D11_FILL_SOLID;
+	rasterDesc.CullMode = D3D11_CULL_NONE;
+	rasterDesc.DepthClipEnable = TRUE;
+	rasterDesc.ScissorEnable = FALSE;
+
+	hr = device->CreateRasterizerState(
+		&rasterDesc,
+		sceneRasterizerState.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		LogHr("CreateRasterizerState(scene)", hr);
+		return false;
+	}
+
 	return true;
 }
