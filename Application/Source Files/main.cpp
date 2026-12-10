@@ -110,121 +110,6 @@ static void LogHr(const char* operation, HRESULT hr)
 }
 
 // -----------------------------------------------------------------------------
-// Main swap-chain resize
-// -----------------------------------------------------------------------------
-
-bool ApplyMainResize(D3DResources& d3d)
-{
-	static bool hasResizeAttempt = false;
-	static auto lastResizeAttempt =
-		std::chrono::steady_clock::time_point{};
-
-	UINT width = 0;
-	UINT height = 0;
-
-	const uint64_t requestedSize =
-		g_mainResizeRequest.load(std::memory_order_acquire);
-
-	UnpackSize(requestedSize, width, height);
-
-	if (width == 0 || height == 0)
-		return true;
-
-	const bool forceResize =
-		g_forceMainResize.exchange(false, std::memory_order_acq_rel);
-
-	if (width == d3d.backBufferWidth &&
-		height == d3d.backBufferHeight)
-	{
-#if RESIZE_DIAG_ENABLED
-		// No ResizeBuffers call is needed; this requested size is already applied.
-		ResizeDiag::mainResizeAppliedSize.store(
-			PackSize(width, height),
-			std::memory_order_release);
-#endif
-		return true;
-	}
-
-	const auto now = std::chrono::steady_clock::now();
-	const bool interactive =
-		g_interactiveResize.load(std::memory_order_acquire);
-
-	constexpr auto throttleInterval = std::chrono::milliseconds(50);
-
-	if (interactive &&
-		!forceResize &&
-		hasResizeAttempt &&
-		now - lastResizeAttempt < throttleInterval)
-	{
-		return true;
-	}
-
-	hasResizeAttempt = true;
-	lastResizeAttempt = now;
-
-	d3d.context->OMSetRenderTargets(0, nullptr, nullptr);
-	d3d.backBufferRTV.Reset();
-
-#if RESIZE_DIAG_ENABLED
-	const auto resizeNumber = ++ResizeDiag::resizeBuffersCount;
-
-	ResizeDiag::Log(
-		"ResizeBuffers #%llu begin size=%ux%u",
-		resizeNumber,
-		width,
-		height);
-
-	// Capture the session before the call. If a resize session starts or ends
-	// while ResizeBuffers is in progress, this call won't be misattributed.
-	const uint64_t diagSession =
-		ResizeDiag::ActiveMeasurementSession();
-
-	const auto resizeStart = std::chrono::steady_clock::now();
-#endif
-
-	const HRESULT resizeHr = d3d.swapChain->ResizeBuffers(
-		0, width, height, DXGI_FORMAT_UNKNOWN, 0);
-
-#if RESIZE_DIAG_ENABLED
-	const auto resizeEnd = std::chrono::steady_clock::now();
-
-	const auto resizeUs =
-		static_cast<unsigned long long>(
-			std::chrono::duration_cast<std::chrono::microseconds>(
-				resizeEnd - resizeStart).count());
-
-	ResizeDiag::RecordResizeBuffersTiming(
-		diagSession,
-		SUCCEEDED(resizeHr),
-		resizeUs);
-
-	ResizeDiag::Log(
-		"ResizeBuffers #%llu end hr=0x%08X duration=%llu us",
-		resizeNumber,
-		static_cast<unsigned int>(resizeHr),
-		resizeUs);
-#endif
-
-	if (FAILED(resizeHr))
-	{
-		LogHr("ResizeBuffers(main)", resizeHr);
-		return false;
-	}
-
-	if (!d3d.CreateBackBufferRTV())
-		return false;
-
-#if RESIZE_DIAG_ENABLED
-	// Acknowledge the size only after ResizeBuffers and RTV creation succeeded.
-	ResizeDiag::mainResizeAppliedSize.store(
-		PackSize(width, height),
-		std::memory_order_release);
-#endif
-
-	return true;
-}
-
-// -----------------------------------------------------------------------------
 // Scene rendering: called on the render thread before ImGui::NewFrame.
 // -----------------------------------------------------------------------------
 
@@ -733,6 +618,7 @@ class Renderer final
 {
 public:
 	void Run();
+	bool ApplyMainResize();
 	bool ApplySceneResize();
 
 private:
@@ -743,6 +629,9 @@ private:
 	std::chrono::steady_clock::time_point lastRequestChange = std::chrono::steady_clock::now();
 	std::chrono::steady_clock::time_point lastApplyTime = std::chrono::steady_clock::time_point{};
 	bool hasApplied = false;
+
+	bool hasResizeAttempt = false;
+	std::chrono::steady_clock::time_point lastResizeAttempt = std::chrono::steady_clock::time_point{};
 };
 
 // -----------------------------------------------------------------------------
@@ -805,7 +694,7 @@ void Renderer::Run()
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize(d3d_))
+		if (!ApplyMainResize())
 		{
 			g_running.store(false, std::memory_order_release);
 			break;
@@ -972,6 +861,117 @@ void Renderer::Run()
 	}
 
 	d3d_ = D3DResources{};
+}
+
+// -----------------------------------------------------------------------------
+// Main swap-chain resize
+// -----------------------------------------------------------------------------
+bool Renderer::ApplyMainResize()
+{
+	UINT width = 0;
+	UINT height = 0;
+
+	const uint64_t requestedSize =
+		g_mainResizeRequest.load(std::memory_order_acquire);
+
+	UnpackSize(requestedSize, width, height);
+
+	if (width == 0 || height == 0)
+		return true;
+
+	const bool forceResize =
+		g_forceMainResize.exchange(false, std::memory_order_acq_rel);
+
+	if (width == d3d_.backBufferWidth &&
+		height == d3d_.backBufferHeight)
+	{
+#if RESIZE_DIAG_ENABLED
+		// No ResizeBuffers call is needed; this requested size is already applied.
+		ResizeDiag::mainResizeAppliedSize.store(
+			PackSize(width, height),
+			std::memory_order_release);
+#endif
+		return true;
+	}
+
+	const auto now = std::chrono::steady_clock::now();
+	const bool interactive =
+		g_interactiveResize.load(std::memory_order_acquire);
+
+	constexpr auto throttleInterval = std::chrono::milliseconds(50);
+
+	if (interactive &&
+		!forceResize &&
+		hasResizeAttempt &&
+		now - lastResizeAttempt < throttleInterval)
+	{
+		return true;
+	}
+
+	hasResizeAttempt = true;
+	lastResizeAttempt = now;
+
+	d3d_.context->OMSetRenderTargets(0, nullptr, nullptr);
+	d3d_.backBufferRTV.Reset();
+
+#if RESIZE_DIAG_ENABLED
+	const auto resizeNumber = ++ResizeDiag::resizeBuffersCount;
+
+	ResizeDiag::Log(
+		"ResizeBuffers #%llu begin size=%ux%u",
+		resizeNumber,
+		width,
+		height);
+
+	// Capture the session before the call. If a resize session starts or ends
+	// while ResizeBuffers is in progress, this call won't be misattributed.
+	const uint64_t diagSession =
+		ResizeDiag::ActiveMeasurementSession();
+
+	const auto resizeStart = std::chrono::steady_clock::now();
+#endif
+
+	const HRESULT resizeHr = d3d_.swapChain->ResizeBuffers(
+		0, width, height, DXGI_FORMAT_UNKNOWN, 0);
+
+#if RESIZE_DIAG_ENABLED
+	const auto resizeEnd = std::chrono::steady_clock::now();
+
+	const auto resizeUs =
+		static_cast<unsigned long long>(
+			std::chrono::duration_cast<std::chrono::microseconds>(
+				resizeEnd - resizeStart).count());
+
+	ResizeDiag::RecordResizeBuffersTiming(
+		diagSession,
+		SUCCEEDED(resizeHr),
+		resizeUs);
+
+	ResizeDiag::Log(
+		"ResizeBuffers #%llu end hr=0x%08X duration=%llu us",
+		resizeNumber,
+		static_cast<unsigned int>(resizeHr),
+		resizeUs);
+#endif
+
+	if (FAILED(resizeHr))
+	{
+		LogHr("ResizeBuffers(main)", resizeHr);
+		return false;
+	}
+
+	if (!d3d_.CreateBackBufferRTV())
+		return false;
+
+#if RESIZE_DIAG_ENABLED
+	// Acknowledge the size only after ResizeBuffers and RTV creation succeeded.
+	ResizeDiag::mainResizeAppliedSize.store(
+		PackSize(width, height),
+		std::memory_order_release);
+#endif
+
+	return true;
+
 }
 
 bool Renderer::ApplySceneResize()
