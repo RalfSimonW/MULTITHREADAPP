@@ -111,94 +111,6 @@ static void LogHr(const char* operation, HRESULT hr)
 }
 
 // -----------------------------------------------------------------------------
-// Scene rendering: called on the render thread before ImGui::NewFrame.
-// -----------------------------------------------------------------------------
-
-static void RenderScene(
-	D3DResources& d3d,
-	const SceneSnapshot& snapshot)
-{
-	if (!d3d.sceneRTV ||
-		!d3d.sceneRasterizerState ||
-		!d3d.sceneConstantBuffer)
-	{
-		return;
-	}
-
-	auto* context = d3d.context.Get();
-
-	D3D11_VIEWPORT viewport{};
-	viewport.Width = static_cast<float>(d3d.sceneWidth);
-	viewport.Height = static_cast<float>(d3d.sceneHeight);
-	viewport.MinDepth = 0.0f;
-	viewport.MaxDepth = 1.0f;
-
-	const float clearColor[] = { 0.075f, 0.085f, 0.11f, 1.0f };
-
-	ID3D11ShaderResourceView* nullSRV = nullptr;
-	context->PSSetShaderResources(0, 1, &nullSRV);
-
-	context->OMSetRenderTargets(
-		1, d3d.sceneRTV.GetAddressOf(), nullptr);
-	context->RSSetViewports(1, &viewport);
-
-	// Establish scene state explicitly instead of inheriting UI state.
-	context->RSSetState(d3d.sceneRasterizerState.Get());
-	context->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
-	context->OMSetDepthStencilState(nullptr, 0);
-
-	context->ClearRenderTargetView(
-		d3d.sceneRTV.Get(), clearColor);
-
-	struct SceneConstants
-	{
-		float angle;
-		float padding[3];
-	};
-
-	static_assert(sizeof(SceneConstants) == 16);
-
-	D3D11_MAPPED_SUBRESOURCE mapped{};
-	const HRESULT mapHr = context->Map(
-		d3d.sceneConstantBuffer.Get(),
-		0,
-		D3D11_MAP_WRITE_DISCARD,
-		0,
-		&mapped);
-
-	if (SUCCEEDED(mapHr))
-	{
-		auto* constants =
-			static_cast<SceneConstants*>(mapped.pData);
-
-		constants->angle = snapshot.angle;
-		constants->padding[0] = 0.0f;
-		constants->padding[1] = 0.0f;
-		constants->padding[2] = 0.0f;
-
-		context->Unmap(d3d.sceneConstantBuffer.Get(), 0);
-
-		context->IASetInputLayout(nullptr);
-		context->IASetPrimitiveTopology(
-			D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		context->VSSetShader(d3d.sceneVS.Get(), nullptr, 0);
-		context->VSSetConstantBuffers(
-			0, 1, d3d.sceneConstantBuffer.GetAddressOf());
-		context->PSSetShader(d3d.scenePS.Get(), nullptr, 0);
-
-		context->Draw(3, 0);
-	}
-	else
-	{
-		LogHr("Map(scene constant buffer)", mapHr);
-	}
-
-	// ImGui samples the scene SRV after this function returns.
-	context->OMSetRenderTargets(0, nullptr, nullptr);
-}
-
-// -----------------------------------------------------------------------------
 // Input queue: called only on the render thread, before ImGui::NewFrame().
 // The main-window WndProc never calls ImGui.
 // -----------------------------------------------------------------------------
@@ -722,7 +634,7 @@ void Renderer::Run()
 		const auto renderSceneStart = std::chrono::steady_clock::now();
 #endif
 
-		RenderScene(d3d_, *snapshot);
+		RenderScene(*snapshot);
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneEnd = std::chrono::steady_clock::now();

@@ -5,14 +5,18 @@
 #include <chrono>
 #include <cstdint>
 
+struct SceneSnapshot;
 
 class Renderer final
 {
 public:
 	void Run();
+
 private:
 	bool ApplyMainResize();
 	bool ApplySceneResize();
+
+	void RenderScene(const SceneSnapshot& snapshot);
 
 private:
 	ImGuiLayer imguiLayer_;
