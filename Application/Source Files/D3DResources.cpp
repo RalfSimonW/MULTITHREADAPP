@@ -315,6 +315,10 @@ bool D3DResources::CreateScenePipeline()
 	return true;
 }
 
+// -----------------------------------------------------------------------------
+// Offscreen scene texture
+// -----------------------------------------------------------------------------
+
 bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 {
 	width = std::clamp<UINT>(width, 1, 8192);
