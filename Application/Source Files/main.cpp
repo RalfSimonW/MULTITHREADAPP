@@ -30,6 +30,7 @@
 #include "InputQueue.h"
 #include "SceneState.h"
 #include "SceneWorker.h"
+#include "Renderer.h"
 
 #include "Diagnostics\ResizeDiag.h"
 
@@ -613,26 +614,6 @@ static void PumpRenderThreadMessages()
 // -----------------------------------------------------------------------------
 // Renderer
 // -----------------------------------------------------------------------------
-
-class Renderer final
-{
-public:
-	void Run();
-	bool ApplyMainResize();
-	bool ApplySceneResize();
-
-private:
-	ImGuiLayer imguiLayer_;
-	D3DResources d3d_;
-
-	uint64_t lastObservedRequest = 0;
-	std::chrono::steady_clock::time_point lastRequestChange = std::chrono::steady_clock::now();
-	std::chrono::steady_clock::time_point lastApplyTime = std::chrono::steady_clock::time_point{};
-	bool hasApplied = false;
-
-	bool hasResizeAttempt = false;
-	std::chrono::steady_clock::time_point lastResizeAttempt = std::chrono::steady_clock::time_point{};
-};
 
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
