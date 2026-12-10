@@ -477,7 +477,6 @@ static void DrawMainImGui(
 	ImGui::PopStyleVar(3);
 
 	DrawSceneWindow(d3d, hwnd);
-	ImGuiLayer::DrawInspectorWindow(snapshot.get());
 }
 
 // -----------------------------------------------------------------------------
@@ -627,7 +626,10 @@ void Renderer::Run()
 		ProcessQueuedImGuiInput(io);
 
 		imguiLayer_.BeginFrame();
+
 		DrawMainImGui(d3d_, g_hwnd, snapshot);
+		imguiLayer_.DrawInspectorWindow(snapshot.get());
+		
 		imguiLayer_.EndFrame();
 
 #if RESIZE_DIAG_ENABLED

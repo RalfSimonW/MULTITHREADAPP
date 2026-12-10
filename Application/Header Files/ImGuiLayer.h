@@ -23,7 +23,7 @@ public:
     void RenderDrawData();
     void RenderPlatformWindows();
 
-    static void DrawInspectorWindow(const SceneSnapshot* snapshot);
+    void DrawInspectorWindow(const SceneSnapshot* snapshot);
 
 private:
     ImGuiContext* context_ = nullptr;
