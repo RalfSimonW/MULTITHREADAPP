@@ -4,6 +4,7 @@
 #include <d3d11.h>
 
 struct ImGuiContext;
+struct SceneSnapshot;
 
 class ImGuiLayer final
 {
@@ -21,6 +22,8 @@ public:
     void EndFrame();
     void RenderDrawData();
     void RenderPlatformWindows();
+
+    static void DrawInspectorWindow(const SceneSnapshot* snapshot);
 
 private:
     ImGuiContext* context_ = nullptr;

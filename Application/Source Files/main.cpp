@@ -360,26 +360,6 @@ static void DrawSceneWindow(D3DResources& d3d, HWND hwnd)
 	ImGui::End();
 }
 
-static void DrawInspectorWindow(
-	const std::shared_ptr<const SceneSnapshot>& snapshot)
-{
-	if (!ImGui::Begin("Inspector"))
-	{
-		ImGui::End();
-		return;
-	}
-
-	ImGui::TextUnformatted("Scene snapshot");
-	ImGui::Separator();
-
-	if (snapshot)
-		ImGui::Text("Angle: %.3f", snapshot->angle);
-	else
-		ImGui::TextUnformatted("No snapshot");
-
-	ImGui::End();
-}
-
 static void BuildInitialDockLayout(
 	ImGuiID dockId,
 	const ImVec2& dockSize)
@@ -497,7 +477,7 @@ static void DrawMainImGui(
 	ImGui::PopStyleVar(3);
 
 	DrawSceneWindow(d3d, hwnd);
-	DrawInspectorWindow(snapshot);
+	ImGuiLayer::DrawInspectorWindow(snapshot.get());
 }
 
 // -----------------------------------------------------------------------------

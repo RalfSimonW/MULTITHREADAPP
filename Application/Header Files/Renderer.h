@@ -18,7 +18,6 @@ private:
 
 	void RenderScene(const SceneSnapshot& snapshot);
 
-private:
 	ImGuiLayer imguiLayer_;
 	D3DResources d3d_;
 

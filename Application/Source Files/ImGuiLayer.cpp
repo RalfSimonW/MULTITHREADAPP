@@ -1,4 +1,6 @@
 #include "ImGuiLayer.h"
+#include "SceneState.h"
+
 
 #include "imgui.h"
 #include "backends/imgui_impl_dx11.h"
@@ -119,3 +121,23 @@ void ImGuiLayer::RenderPlatformWindows()
     ImGui::UpdatePlatformWindows();
     ImGui::RenderPlatformWindowsDefault();
 }
+
+void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
+{
+    if (!ImGui::Begin("Inspector"))
+    {
+        ImGui::End();
+        return;
+    }
+
+    ImGui::TextUnformatted("Scene snapshot");
+    ImGui::Separator();
+
+    if (snapshot)
+        ImGui::Text("Angle: %.3f", snapshot->angle);
+    else
+        ImGui::TextUnformatted("No snapshot");
+
+    ImGui::End();
+}
+
