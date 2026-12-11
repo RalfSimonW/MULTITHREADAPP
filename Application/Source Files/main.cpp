@@ -118,7 +118,7 @@ static void LogHr(const char* operation, HRESULT hr)
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
-void Renderer::Run(HWND hwnd, std::atomic<bool>& running)
+void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -216,7 +216,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running)
 			continue;
 		}
 
-		auto snapshot = g_sceneState.Load();
+		auto snapshot = sceneState.Load();
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneStart = std::chrono::steady_clock::now();
@@ -935,10 +935,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle());
+	renderer_.Run(window_.Handle(), std::ref(g_running), std::ref(g_sceneState));
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(),
-		std::ref(g_running));
+		std::ref(g_running), std::ref(g_sceneState));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)

@@ -9,11 +9,12 @@
 #include <windows.h>
 
 struct SceneSnapshot;
+class SceneState;
 
 class Renderer final
 {
 public:
-	void Run(HWND hwnd, std::atomic<bool>& running);
+	void Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState);
 
 private:
 	bool ApplyMainResize();
