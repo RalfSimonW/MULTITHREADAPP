@@ -3,6 +3,8 @@
 #include <InputQueue.h>
 
 #include "imgui.h"
+#include "imgui_internal.h"
+
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
@@ -233,6 +235,28 @@ void ImGuiLayer::ProcessQueuedInput(InputQueue& inputQueue)
 
 		} // switch
 	}
+}
+
+void ImGuiLayer::BuildInitialDockLayout(ImGuiID dockId, const ImVec2& dockSize)
+{
+	ImGui::DockBuilderRemoveNode(dockId);
+	ImGui::DockBuilderAddNode(
+		dockId, ImGuiDockNodeFlags_DockSpace);
+	ImGui::DockBuilderSetNodeSize(dockId, dockSize);
+
+	ImGuiID sceneId = 0;
+	ImGuiID inspectorId = 0;
+
+	ImGui::DockBuilderSplitNode(
+		dockId,
+		ImGuiDir_Left,
+		0.72f,
+		&sceneId,
+		&inspectorId);
+
+	ImGui::DockBuilderDockWindow("Scene", sceneId);
+	ImGui::DockBuilderDockWindow("Inspector", inspectorId);
+	ImGui::DockBuilderFinish(dockId);
 }
 
 void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)

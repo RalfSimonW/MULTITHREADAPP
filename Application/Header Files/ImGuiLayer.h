@@ -27,6 +27,8 @@ public:
 
     void ProcessQueuedInput(InputQueue& inputQueue);
 
+    void BuildInitialDockLayout(ImGuiID dockId, const ImVec2& dockSize);
+
     void DrawInspectorWindow(const SceneSnapshot* snapshot);
 
 private:

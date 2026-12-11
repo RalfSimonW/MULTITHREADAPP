@@ -176,32 +176,9 @@ static void DrawSceneWindow(D3DResources& d3d, HWND hwnd)
 	ImGui::End();
 }
 
-static void BuildInitialDockLayout(
-	ImGuiID dockId,
-	const ImVec2& dockSize)
-{
-	ImGui::DockBuilderRemoveNode(dockId);
-	ImGui::DockBuilderAddNode(
-		dockId, ImGuiDockNodeFlags_DockSpace);
-	ImGui::DockBuilderSetNodeSize(dockId, dockSize);
-
-	ImGuiID sceneId = 0;
-	ImGuiID inspectorId = 0;
-
-	ImGui::DockBuilderSplitNode(
-		dockId,
-		ImGuiDir_Left,
-		0.72f,
-		&sceneId,
-		&inspectorId);
-
-	ImGui::DockBuilderDockWindow("Scene", sceneId);
-	ImGui::DockBuilderDockWindow("Inspector", inspectorId);
-	ImGui::DockBuilderFinish(dockId);
-}
-
 static void DrawMainImGui(
 	D3DResources& d3d,
+	ImGuiLayer& imguiLayer,
 	HWND hwnd,
 	const std::shared_ptr<const SceneSnapshot>& snapshot)
 {
@@ -275,7 +252,7 @@ static void DrawMainImGui(
 	static bool layoutBuilt = false;
 	if (!layoutBuilt)
 	{
-		BuildInitialDockLayout(
+		imguiLayer.BuildInitialDockLayout(
 			dockId,
 			ImVec2(hostSize.x, hostSize.y - titleHeight));
 		layoutBuilt = true;
@@ -421,7 +398,7 @@ void Renderer::Run()
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(d3d_, g_hwnd, snapshot);
+		DrawMainImGui(d3d_, imguiLayer_, g_hwnd, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 		
 		imguiLayer_.EndFrame();
