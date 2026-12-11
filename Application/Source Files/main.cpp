@@ -34,6 +34,7 @@
 #include "Renderer.h"
 
 #include "Diagnostics\ResizeDiag.h"
+#include "ResizeUtils.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -59,12 +60,6 @@ static uint64_t PackSize(UINT width, UINT height)
 {
 	return (static_cast<uint64_t>(width) << 32) |
 		static_cast<uint64_t>(height);
-}
-
-static void UnpackSize(uint64_t packed, UINT& width, UINT& height)
-{
-	width = static_cast<UINT>(packed >> 32);
-	height = static_cast<UINT>(packed & 0xFFFFFFFFu);
 }
 
 static float DpiScale(HWND hwnd)
@@ -202,7 +197,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 
 		UINT clientWidth = 0;
 		UINT clientHeight = 0;
-		UnpackSize(
+		ResizeUtils::UnpackSize(
 			mainResizeRequest.load(std::memory_order_acquire),
 			clientWidth,
 			clientHeight);
@@ -357,7 +352,7 @@ bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::at
 	const uint64_t requestedSize =
 		mainResizeRequest.load(std::memory_order_acquire);
 
-	UnpackSize(requestedSize, width, height);
+		ResizeUtils::UnpackSize(requestedSize, width, height);
 
 	if (width == 0 || height == 0)
 		return true;
@@ -472,7 +467,7 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::
 
 	UINT width = 0;
 	UINT height = 0;
-	UnpackSize(request, width, height);
+		ResizeUtils::UnpackSize(request, width, height);
 
 #if RESIZE_DIAG_ENABLED
 	if (requestChanged)
@@ -481,13 +476,13 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::
 		UINT mainHeight = 0;
 		const uint64_t mainRequest =
 			mainResizeRequest.load(std::memory_order_acquire);
-		UnpackSize(mainRequest, mainWidth, mainHeight);
+		ResizeUtils::UnpackSize(mainRequest, mainWidth, mainHeight);
 
 		UINT appliedWidth = 0;
 		UINT appliedHeight = 0;
 		const uint64_t mainApplied =
 			ResizeDiag::mainResizeAppliedSize.load(std::memory_order_acquire);
-		UnpackSize(mainApplied, appliedWidth, appliedHeight);
+		ResizeUtils::UnpackSize(mainApplied, appliedWidth, appliedHeight);
 
 		ResizeDiag::Log(
 			"ApplySceneResize request=0x%016llX requested=%ux%u "
@@ -808,7 +803,7 @@ LRESULT Window::HandleMessage(
 
 				UINT width = 0;
 				UINT height = 0;
-				UnpackSize(requestedSize, width, height);
+				ResizeUtils::UnpackSize(requestedSize, width, height);
 
 				ResizeDiag::Log(
 					"Final main resize applied: size=%ux%u",
