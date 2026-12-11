@@ -4,6 +4,8 @@
 #include <InputQueue.h>
 #include "D3DResources.h"
 
+#include "Diagnostics\ResizeDiag.h"
+
 #include "imgui.h"
 #include "imgui_internal.h"
 

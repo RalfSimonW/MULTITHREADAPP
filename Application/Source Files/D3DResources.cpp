@@ -3,6 +3,7 @@
 #include <d3dcompiler.h>
 #include <cstring>
 
+#include "Diagnostics/ResizeDiag.h"
 
 using Microsoft::WRL::ComPtr;
 
