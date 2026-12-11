@@ -14,7 +14,8 @@ class SceneState;
 class Renderer final
 {
 public:
-	void Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState);
+	void Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
+		InputQueue& inputQueue);
 
 private:
 	bool ApplyMainResize();

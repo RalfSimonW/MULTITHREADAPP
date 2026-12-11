@@ -118,7 +118,8 @@ static void LogHr(const char* operation, HRESULT hr)
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
-void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState)
+void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
+	InputQueue& inputQueue)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -233,7 +234,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 #endif
 
 		// Called only on the render thread. The main-window WndProc never calls ImGui.
-		imguiLayer_.ProcessQueuedInput(g_inputQueue);
+		imguiLayer_.ProcessQueuedInput(inputQueue);
 
 		imguiLayer_.BeginFrame();
 
@@ -935,10 +936,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), std::ref(g_running), std::ref(g_sceneState));
+	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue);
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(),
-		std::ref(g_running), std::ref(g_sceneState));
+		std::ref(g_running), std::ref(g_sceneState), std::ref(g_inputQueue));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
