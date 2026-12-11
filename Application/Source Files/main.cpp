@@ -934,7 +934,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run();
+	renderer_.Run(window_.Handle());
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle());
 
