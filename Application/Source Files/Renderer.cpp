@@ -1,7 +1,7 @@
 ﻿#include "Renderer.h"
 #include "SceneState.h"
 
-
+#include "Diagnostics\ResizeDiag.h"
 
 namespace
 {

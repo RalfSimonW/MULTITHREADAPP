@@ -37,14 +37,9 @@
 
 using Microsoft::WRL::ComPtr;
 
-#ifndef RESIZE_DIAG_ENABLED
-#define RESIZE_DIAG_ENABLED 1
-#endif
-
 #ifndef SINGLE_THREAD_RENDER_TEST
 #define SINGLE_THREAD_RENDER_TEST 0
 #endif
-
 
 static HWND g_hwnd = nullptr;
 static std::atomic<bool> g_running{ true };
