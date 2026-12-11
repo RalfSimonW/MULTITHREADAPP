@@ -5,6 +5,8 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <memory>
+#include <windows.h>
 
 struct SceneSnapshot;
 
@@ -18,6 +20,11 @@ private:
 	bool ApplySceneResize();
 
 	void RenderScene(const SceneSnapshot& snapshot);
+
+	void DrawMainImGui(
+		HWND hwnd,
+		std::atomic<uint64_t>& sceneResizeRequest,
+		const std::shared_ptr<const SceneSnapshot>& snapshot);
 
 	ImGuiLayer imguiLayer_;
 	D3DResources d3d_;

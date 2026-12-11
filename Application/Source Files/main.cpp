@@ -111,107 +111,6 @@ static void LogHr(const char* operation, HRESULT hr)
 }
 
 // -----------------------------------------------------------------------------
-// Dockspace and UI
-// -----------------------------------------------------------------------------
-
-static void DrawMainImGui(
-	D3DResources& d3d,
-	ImGuiLayer& imguiLayer,
-	HWND hwnd,
-	std::atomic<uint64_t>& sceneResizeRequest,
-	const std::shared_ptr<const SceneSnapshot>& snapshot)
-{
-	ImGuiViewport* viewport = ImGui::GetMainViewport();
-
-	const float titleHeight = 36.0f * DpiScale(hwnd);
-	const float buttonWidth = 48.0f * DpiScale(hwnd);
-
-	ImGui::SetNextWindowPos(viewport->Pos);
-	ImGui::SetNextWindowSize(viewport->Size);
-	ImGui::SetNextWindowViewport(viewport->ID);
-
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-
-	constexpr ImGuiWindowFlags hostFlags =
-		ImGuiWindowFlags_NoTitleBar |
-		ImGuiWindowFlags_NoCollapse |
-		ImGuiWindowFlags_NoResize |
-		ImGuiWindowFlags_NoMove |
-		ImGuiWindowFlags_NoBringToFrontOnFocus |
-		ImGuiWindowFlags_NoNavFocus |
-		ImGuiWindowFlags_NoDocking;
-
-	ImGui::Begin("##MainDockHost", nullptr, hostFlags);
-
-	const ImVec2 hostPos = ImGui::GetWindowPos();
-	const ImVec2 hostSize = ImGui::GetWindowSize();
-
-	ImDrawList* drawList = ImGui::GetWindowDrawList();
-	drawList->AddRectFilled(
-		hostPos,
-		ImVec2(hostPos.x + hostSize.x, hostPos.y + titleHeight),
-		IM_COL32(32, 35, 43, 255));
-
-	ImGui::SetCursorPos(ImVec2(12.0f * DpiScale(hwnd), 0));
-	ImGui::SetCursorPosY(
-		(titleHeight - ImGui::GetTextLineHeight()) * 0.5f);
-	ImGui::TextUnformatted("DX11 Scene Editor");
-
-	// The right side of the native hit-test area is HTCLIENT, so these
-	// ImGui buttons receive clicks instead of starting a title-bar drag.
-	ImGui::SetCursorPos(ImVec2(
-		hostSize.x - 3.0f * buttonWidth,
-		0.0f));
-
-	if (ImGui::Button("—", ImVec2(buttonWidth, titleHeight)))
-		PostMessageW(hwnd, WM_SYSCOMMAND, SC_MINIMIZE, 0);
-
-	ImGui::SameLine(0.0f, 0.0f);
-
-	if (ImGui::Button(
-		IsZoomed(hwnd) ? "❐" : "□",
-		ImVec2(buttonWidth, titleHeight)))
-	{
-		PostMessageW(
-			hwnd,
-			WM_SYSCOMMAND,
-			IsZoomed(hwnd) ? SC_RESTORE : SC_MAXIMIZE,
-			0);
-	}
-
-	ImGui::SameLine(0.0f, 0.0f);
-
-	if (ImGui::Button("×", ImVec2(buttonWidth, titleHeight)))
-		PostMessageW(hwnd, WM_CLOSE, 0, 0);
-
-	const ImGuiID dockId = ImGui::GetID("MainDockspace");
-
-	static bool layoutBuilt = false;
-	if (!layoutBuilt)
-	{
-		imguiLayer.BuildInitialDockLayout(
-			dockId,
-			ImVec2(hostSize.x, hostSize.y - titleHeight));
-		layoutBuilt = true;
-	}
-
-	ImGui::SetCursorPos(ImVec2(0.0f, titleHeight));
-	const ImVec2 dockSize = ImGui::GetContentRegionAvail();
-
-	ImGui::DockSpace(
-		dockId,
-		dockSize,
-		ImGuiDockNodeFlags_None);
-
-	ImGui::End();
-	ImGui::PopStyleVar(3);
-
-	imguiLayer.DrawSceneWindow(d3d, sceneResizeRequest);
-}
-
-// -----------------------------------------------------------------------------
 // Renderer
 // -----------------------------------------------------------------------------
 
@@ -337,7 +236,7 @@ void Renderer::Run()
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(d3d_, imguiLayer_, g_hwnd, g_sceneResizeRequest, snapshot);
+		DrawMainImGui(g_hwnd, g_sceneResizeRequest, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 		
 		imguiLayer_.EndFrame();
