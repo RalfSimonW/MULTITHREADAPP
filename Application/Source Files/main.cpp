@@ -296,29 +296,6 @@ static void DrawMainImGui(
 }
 
 // -----------------------------------------------------------------------------
-// Render-thread message pump
-// Secondary viewport HWNDs are created on this thread, so this thread pumps
-// their messages. The UI thread separately pumps the main HWND.
-// -----------------------------------------------------------------------------
-
-static void PumpRenderThreadMessages()
-{
-	MSG msg{};
-
-	while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
-	{
-		if (msg.message == WM_QUIT)
-		{
-			g_running.store(false, std::memory_order_release);
-			continue;
-		}
-
-		TranslateMessage(&msg);
-		DispatchMessageW(&msg);
-	}
-}
-
-// -----------------------------------------------------------------------------
 // Renderer
 // -----------------------------------------------------------------------------
 
@@ -373,7 +350,7 @@ void Renderer::Run()
 #endif
 
 		imguiLayer_.SetCurrentContext(); // per frame
-		PumpRenderThreadMessages();
+		PumpRenderThreadMessages(g_running);
 
 		if (!g_running.load(std::memory_order_acquire))
 			break;

@@ -106,3 +106,24 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 	// ImGui samples the scene SRV after this function returns.
 	context->OMSetRenderTargets(0, nullptr, nullptr);
 }
+
+// ----------------------------------------------------------------------------------
+// Render-thread message pump: Secondary viewport HWNDs are created on this thread,
+// so this thread pumps their messages. The UI thread separately pumps the main HWND.
+// ----------------------------------------------------------------------------------
+void Renderer::PumpRenderThreadMessages(std::atomic<bool>& running)
+{
+	MSG msg{};
+
+	while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE))
+	{
+		if (msg.message == WM_QUIT)
+		{
+			running.store(false, std::memory_order_release);
+			continue;
+		}
+
+		TranslateMessage(&msg);
+		DispatchMessageW(&msg);
+	}
+}

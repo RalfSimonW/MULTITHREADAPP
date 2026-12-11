@@ -2,6 +2,7 @@
 #include "D3DResources.h"
 #include "ImGuiLayer.h"
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 
@@ -20,6 +21,8 @@ private:
 
 	ImGuiLayer imguiLayer_;
 	D3DResources d3d_;
+
+	void PumpRenderThreadMessages(std::atomic<bool>& running);
 
 	uint64_t lastObservedRequest = 0;
 	std::chrono::steady_clock::time_point lastRequestChange = std::chrono::steady_clock::now();
