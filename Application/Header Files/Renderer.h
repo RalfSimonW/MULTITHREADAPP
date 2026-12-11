@@ -15,10 +15,11 @@ class Renderer final
 {
 public:
 	void Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-		InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest);
+		InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest,
+		std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize);
 
 private:
-	bool ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest);
+	bool ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize);
 	bool ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest);
 
 	void RenderScene(const SceneSnapshot& snapshot);

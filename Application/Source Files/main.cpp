@@ -42,7 +42,7 @@ using Microsoft::WRL::ComPtr;
 #endif
 
 #ifndef SINGLE_THREAD_RENDER_TEST
-#define SINGLE_THREAD_RENDER_TEST 1
+#define SINGLE_THREAD_RENDER_TEST 0
 #endif
 
 
@@ -119,7 +119,7 @@ static void LogHr(const char* operation, HRESULT hr)
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
 void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest)
+	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -176,7 +176,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize(mainResizeRequest))
+		if (!ApplyMainResize(mainResizeRequest, forceMainResize))
 		{
 			running.store(false, std::memory_order_release);
 			break;
@@ -352,7 +352,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 // -----------------------------------------------------------------------------
 // Main swap-chain resize
 // -----------------------------------------------------------------------------
-bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest)
+bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize)
 {
 	UINT width = 0;
 	UINT height = 0;
@@ -366,8 +366,7 @@ bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest)
 		return true;
 
 	const bool forceResize =
-		g_forceMainResize.exchange(false, std::memory_order_acq_rel);
-
+		forceMainResize.exchange(false, std::memory_order_acq_rel);
 	if (width == d3d_.backBufferWidth &&
 		height == d3d_.backBufferHeight)
 	{
@@ -936,10 +935,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest, g_mainResizeRequest);
+	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest, g_mainResizeRequest, g_forceMainResize);
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(g_running), std::ref(g_sceneState),
-		std::ref(g_inputQueue),	std::ref(g_sceneResizeRequest), std::ref(g_mainResizeRequest));
+		std::ref(g_inputQueue),	std::ref(g_sceneResizeRequest), std::ref(g_mainResizeRequest), std::ref(g_forceMainResize));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
