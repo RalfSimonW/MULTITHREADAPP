@@ -13,7 +13,7 @@ struct SceneSnapshot;
 class Renderer final
 {
 public:
-	void Run(HWND hwnd);
+	void Run(HWND hwnd, std::atomic<bool>& running);
 
 private:
 	bool ApplyMainResize();

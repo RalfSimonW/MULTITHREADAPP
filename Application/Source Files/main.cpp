@@ -20,6 +20,7 @@
 #include <thread>
 
 #include <algorithm>
+#include <functional>
 #include <cstring>
 
 #include "backends/imgui_impl_dx11.h"
@@ -117,7 +118,7 @@ static void LogHr(const char* operation, HRESULT hr)
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
-void Renderer::Run(HWND hwnd)
+void Renderer::Run(HWND hwnd, std::atomic<bool>& running)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -127,7 +128,7 @@ void Renderer::Run(HWND hwnd)
 		!d3d_.CreateScenePipeline() ||
 		!d3d_.ResizeSceneTexture(640, 480))
 	{
-		g_running.store(false, std::memory_order_release);
+		running.store(false, std::memory_order_release);
 		return;
 	}
 
@@ -137,7 +138,7 @@ void Renderer::Run(HWND hwnd)
 		d3d_.device.Get(),
 		d3d_.context.Get()))
 	{
-		g_running.store(false, std::memory_order_release);
+		running.store(false, std::memory_order_release);
 		return;
 	}
 
@@ -154,7 +155,7 @@ void Renderer::Run(HWND hwnd)
 					end - start).count());
 		};
 
-	while (g_running.load(std::memory_order_acquire))
+	while (running.load(std::memory_order_acquire))
 	{
 #if RESIZE_DIAG_ENABLED
 		// A frame that began before the resize session won't be measured.
@@ -165,9 +166,9 @@ void Renderer::Run(HWND hwnd)
 #endif
 
 		imguiLayer_.SetCurrentContext(); // per frame
-		PumpRenderThreadMessages(g_running);
+		PumpRenderThreadMessages(running);
 
-		if (!g_running.load(std::memory_order_acquire))
+		if (!running.load(std::memory_order_acquire))
 			break;
 
 #if RESIZE_DIAG_ENABLED
@@ -176,7 +177,7 @@ void Renderer::Run(HWND hwnd)
 
 		if (!ApplyMainResize())
 		{
-			g_running.store(false, std::memory_order_release);
+			running.store(false, std::memory_order_release);
 			break;
 		}
 
@@ -198,7 +199,7 @@ void Renderer::Run(HWND hwnd)
 
 		if (!sceneResizeOk)
 		{
-			g_running.store(false, std::memory_order_release);
+			running.store(false, std::memory_order_release);
 			break;
 		}
 
@@ -936,7 +937,8 @@ int Application::Run(HINSTANCE instance, int showCommand)
 #if SINGLE_THREAD_RENDER_TEST
 	renderer_.Run(window_.Handle());
 #else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle());
+	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(),
+		std::ref(g_running));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
