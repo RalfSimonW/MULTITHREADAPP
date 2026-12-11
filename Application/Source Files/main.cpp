@@ -119,7 +119,7 @@ static void LogHr(const char* operation, HRESULT hr)
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
 void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-	InputQueue& inputQueue)
+	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -190,7 +190,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize();
+		const bool sceneResizeOk = ApplySceneResize(sceneResizeRequest);
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
@@ -238,7 +238,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(hwnd, g_sceneResizeRequest, snapshot);
+		DrawMainImGui(hwnd, sceneResizeRequest, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 		
 		imguiLayer_.EndFrame();
@@ -460,10 +460,10 @@ bool Renderer::ApplyMainResize()
 
 }
 
-bool Renderer::ApplySceneResize()
+bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest)
 {
 	const uint64_t request =
-		g_sceneResizeRequest.load(std::memory_order_acquire);
+		sceneResizeRequest.load(std::memory_order_acquire);
 
 	const auto now = std::chrono::steady_clock::now();
 
@@ -936,10 +936,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue);
+	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest);
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(),
-		std::ref(g_running), std::ref(g_sceneState), std::ref(g_inputQueue));
+		std::ref(g_running), std::ref(g_sceneState), std::ref(g_inputQueue), std::ref(g_sceneResizeRequest));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
