@@ -42,7 +42,7 @@ using Microsoft::WRL::ComPtr;
 #endif
 
 #ifndef SINGLE_THREAD_RENDER_TEST
-#define SINGLE_THREAD_RENDER_TEST 0
+#define SINGLE_THREAD_RENDER_TEST 1
 #endif
 
 
@@ -119,7 +119,7 @@ static void LogHr(const char* operation, HRESULT hr)
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
 void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest)
+	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
@@ -176,7 +176,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize())
+		if (!ApplyMainResize(mainResizeRequest))
 		{
 			running.store(false, std::memory_order_release);
 			break;
@@ -190,7 +190,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize(sceneResizeRequest);
+		const bool sceneResizeOk = ApplySceneResize(sceneResizeRequest, mainResizeRequest);
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
@@ -207,7 +207,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		UINT clientWidth = 0;
 		UINT clientHeight = 0;
 		UnpackSize(
-			g_mainResizeRequest.load(std::memory_order_acquire),
+			mainResizeRequest.load(std::memory_order_acquire),
 			clientWidth,
 			clientHeight);
 
@@ -352,13 +352,13 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 // -----------------------------------------------------------------------------
 // Main swap-chain resize
 // -----------------------------------------------------------------------------
-bool Renderer::ApplyMainResize()
+bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest)
 {
 	UINT width = 0;
 	UINT height = 0;
 
 	const uint64_t requestedSize =
-		g_mainResizeRequest.load(std::memory_order_acquire);
+		mainResizeRequest.load(std::memory_order_acquire);
 
 	UnpackSize(requestedSize, width, height);
 
@@ -460,7 +460,7 @@ bool Renderer::ApplyMainResize()
 
 }
 
-bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest)
+bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest)
 {
 	const uint64_t request =
 		sceneResizeRequest.load(std::memory_order_acquire);
@@ -484,7 +484,7 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest)
 		UINT mainWidth = 0;
 		UINT mainHeight = 0;
 		const uint64_t mainRequest =
-			g_mainResizeRequest.load(std::memory_order_acquire);
+			mainResizeRequest.load(std::memory_order_acquire);
 		UnpackSize(mainRequest, mainWidth, mainHeight);
 
 		UINT appliedWidth = 0;
@@ -936,10 +936,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest);
+	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest, g_mainResizeRequest);
 #else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(),
-		std::ref(g_running), std::ref(g_sceneState), std::ref(g_inputQueue), std::ref(g_sceneResizeRequest));
+	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(g_running), std::ref(g_sceneState),
+		std::ref(g_inputQueue),	std::ref(g_sceneResizeRequest), std::ref(g_mainResizeRequest));
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
