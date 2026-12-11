@@ -461,7 +461,7 @@ bool Renderer::ApplyMainResize()
 bool Renderer::ApplySceneResize()
 {
 	const uint64_t request =
-		g_mainResizeRequest.load(std::memory_order_acquire);
+		g_sceneResizeRequest.load(std::memory_order_acquire);
 
 	const auto now = std::chrono::steady_clock::now();
 
