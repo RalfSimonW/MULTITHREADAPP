@@ -1,6 +1,8 @@
 #include "ImGuiLayer.h"
+
 #include "SceneState.h"
 #include <InputQueue.h>
+#include "D3DResources.h"
 
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -8,7 +10,9 @@
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
+#include <cmath>
 #include <deque>
+
 #include <windowsx.h>
 
 namespace
@@ -18,6 +22,13 @@ namespace
         OutputDebugStringA(text);
         OutputDebugStringA("\n");
     }
+
+	// Pack width and height into one atomic 64-bit value.
+	static uint64_t PackSize(UINT width, UINT height)
+	{
+		return (static_cast<uint64_t>(width) << 32) |
+			static_cast<uint64_t>(height);
+	}
 }
 
 bool ImGuiLayer::Initialize(
@@ -276,6 +287,68 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
         ImGui::TextUnformatted("No snapshot");
 
     ImGui::End();
+}
+
+void ImGuiLayer::DrawSceneWindow(D3DResources& d3d, std::atomic<uint64_t>& sceneResizeRequest)
+{
+	if (!ImGui::Begin("Scene"))
+	{
+		ImGui::End();
+		return;
+	}
+
+	const ImVec2 available = ImGui::GetContentRegionAvail();
+
+	if (available.x > 1.0f && available.y > 1.0f)
+	{
+		const UINT width = std::max<UINT>(
+			1, static_cast<UINT>(std::lround(available.x)));
+		const UINT height = std::max<UINT>(
+			1, static_cast<UINT>(std::lround(available.y)));
+
+		// The renderer applies this request on its next frame.
+		sceneResizeRequest.store(
+			PackSize(width, height),
+			std::memory_order_release);
+
+#if RESIZE_DIAG_ENABLED
+		static UINT lastLoggedWidth = 0;
+		static UINT lastLoggedHeight = 0;
+		static ULONGLONG lastLogTime = 0;
+
+		const ULONGLONG now = GetTickCount64();
+
+		if (width != lastLoggedWidth ||
+			height != lastLoggedHeight ||
+			now - lastLogTime >= 250)
+		{
+			lastLoggedWidth = width;
+			lastLoggedHeight = height;
+			lastLogTime = now;
+
+			ResizeDiag::Log(
+				"Scene image request=%ux%u display=%.1fx%.1f texture=%ux%u generation=%llu",
+				width, height,
+				available.x, available.y,
+				d3d.sceneWidth, d3d.sceneHeight,
+				ResizeDiag::sceneTextureGeneration);
+		}
+#endif
+
+		if (d3d.sceneSRV)
+		{
+			const ImTextureID textureId =
+				(ImTextureID)(intptr_t)d3d.sceneSRV.Get();
+
+			ImGui::Image(textureId, available);
+		}
+		else
+		{
+			ImGui::TextUnformatted("Scene texture not ready");
+		}
+	}
+
+	ImGui::End();
 }
 
 ImGuiKey ImGuiLayer::KeyFromVirtualKey(WPARAM vk)

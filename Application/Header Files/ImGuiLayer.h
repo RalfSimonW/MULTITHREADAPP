@@ -4,9 +4,12 @@
 #include <d3d11.h>
 #include <imgui.h>
 
+#include <atomic>
+
 struct ImGuiContext;
 struct SceneSnapshot;
 class InputQueue;
+class D3DResources;
 
 class ImGuiLayer final
 {
@@ -30,6 +33,10 @@ public:
     void BuildInitialDockLayout(ImGuiID dockId, const ImVec2& dockSize);
 
     void DrawInspectorWindow(const SceneSnapshot* snapshot);
+
+    void DrawSceneWindow(
+        D3DResources& d3d,
+        std::atomic<uint64_t>& sceneResizeRequest);
 
 private:
     ImGuiKey KeyFromVirtualKey(WPARAM vk);	

@@ -114,72 +114,11 @@ static void LogHr(const char* operation, HRESULT hr)
 // Dockspace and UI
 // -----------------------------------------------------------------------------
 
-static void DrawSceneWindow(D3DResources& d3d, HWND hwnd)
-{
-	if (!ImGui::Begin("Scene"))
-	{
-		ImGui::End();
-		return;
-	}
-
-	const ImVec2 available = ImGui::GetContentRegionAvail();
-
-	if (available.x > 1.0f && available.y > 1.0f)
-	{
-		const UINT width = std::max<UINT>(
-			1, static_cast<UINT>(std::lround(available.x)));
-		const UINT height = std::max<UINT>(
-			1, static_cast<UINT>(std::lround(available.y)));
-
-		// The renderer applies this request on its next frame.
-		g_sceneResizeRequest.store(
-			PackSize(width, height),
-			std::memory_order_release);
-
-#if RESIZE_DIAG_ENABLED
-		static UINT lastLoggedWidth = 0;
-		static UINT lastLoggedHeight = 0;
-		static ULONGLONG lastLogTime = 0;
-
-		const ULONGLONG now = GetTickCount64();
-
-		if (width != lastLoggedWidth ||
-			height != lastLoggedHeight ||
-			now - lastLogTime >= 250)
-		{
-			lastLoggedWidth = width;
-			lastLoggedHeight = height;
-			lastLogTime = now;
-
-			ResizeDiag::Log(
-				"Scene image request=%ux%u display=%.1fx%.1f texture=%ux%u generation=%llu",
-				width, height,
-				available.x, available.y,
-				d3d.sceneWidth, d3d.sceneHeight,
-				ResizeDiag::sceneTextureGeneration);
-		}
-#endif
-
-		if (d3d.sceneSRV)
-		{
-			const ImTextureID textureId =
-				(ImTextureID)(intptr_t)d3d.sceneSRV.Get();
-
-			ImGui::Image(textureId, available);
-		}
-		else
-		{
-			ImGui::TextUnformatted("Scene texture not ready");
-		}
-	}
-
-	ImGui::End();
-}
-
 static void DrawMainImGui(
 	D3DResources& d3d,
 	ImGuiLayer& imguiLayer,
 	HWND hwnd,
+	std::atomic<uint64_t>& sceneResizeRequest,
 	const std::shared_ptr<const SceneSnapshot>& snapshot)
 {
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -269,7 +208,7 @@ static void DrawMainImGui(
 	ImGui::End();
 	ImGui::PopStyleVar(3);
 
-	DrawSceneWindow(d3d, hwnd);
+	imguiLayer.DrawSceneWindow(d3d, sceneResizeRequest);
 }
 
 // -----------------------------------------------------------------------------
@@ -398,7 +337,7 @@ void Renderer::Run()
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(d3d_, imguiLayer_, g_hwnd, snapshot);
+		DrawMainImGui(d3d_, imguiLayer_, g_hwnd, g_sceneResizeRequest, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 		
 		imguiLayer_.EndFrame();
