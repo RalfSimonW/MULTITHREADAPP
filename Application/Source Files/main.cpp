@@ -117,13 +117,13 @@ static void LogHr(const char* operation, HRESULT hr)
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
-void Renderer::Run()
+void Renderer::Run(HWND hwnd)
 {
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
 
-	if (!d3d_.Initialize(g_hwnd) ||
+	if (!d3d_.Initialize(hwnd) ||
 		!d3d_.CreateScenePipeline() ||
 		!d3d_.ResizeSceneTexture(640, 480))
 	{
@@ -133,7 +133,7 @@ void Renderer::Run()
 
 	// Context / style / backend initialization block
 	if (!imguiLayer_.Initialize(
-		g_hwnd,
+		hwnd,
 		d3d_.device.Get(),
 		d3d_.context.Get()))
 	{
@@ -236,7 +236,7 @@ void Renderer::Run()
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(g_hwnd, g_sceneResizeRequest, snapshot);
+		DrawMainImGui(hwnd, g_sceneResizeRequest, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 		
 		imguiLayer_.EndFrame();
@@ -936,7 +936,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 #if SINGLE_THREAD_RENDER_TEST
 	renderer_.Run();
 #else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_);
+	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle());
 
 	MSG msg{};
 	while (GetMessageW(&msg, nullptr, 0, 0) > 0)

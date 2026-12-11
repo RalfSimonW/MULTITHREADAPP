@@ -13,7 +13,7 @@ struct SceneSnapshot;
 class Renderer final
 {
 public:
-	void Run();
+	void Run(HWND hwnd);
 
 private:
 	bool ApplyMainResize();
