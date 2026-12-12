@@ -23,3 +23,38 @@ void Window::QueueInput(InputQueue& inputQueue, UINT message, WPARAM wParam, LPA
 
 	inputQueue.Push(event);
 }
+
+LRESULT CALLBACK Window::StaticWndProc(
+	HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	Window* self = reinterpret_cast<Window*>(
+		GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+
+	if (message == WM_NCCREATE)
+	{
+		const auto* createInfo =
+			reinterpret_cast<const CREATESTRUCTW*>(lParam);
+
+		self = static_cast<Window*>(createInfo->lpCreateParams);
+		if (!self)
+			return FALSE;
+
+		self->hwnd_ = hwnd;
+		SetWindowLongPtrW(
+			hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
+	}
+
+	if (!self)
+		return DefWindowProcW(hwnd, message, wParam, lParam);
+
+	const LRESULT result =
+		self->HandleMessage(hwnd, message, wParam, lParam);
+
+	if (message == WM_NCDESTROY)
+	{
+		SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+		self->hwnd_ = nullptr;
+	}
+
+	return result;
+}
