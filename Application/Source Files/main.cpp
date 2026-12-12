@@ -44,7 +44,6 @@ using Microsoft::WRL::ComPtr;
 #define SINGLE_THREAD_RENDER_TEST 0
 #endif
 
-static HWND g_hwnd = nullptr;
 static std::atomic<bool> g_running{ true };
 
 static SceneState g_sceneState;
@@ -115,8 +114,6 @@ bool Window::Create(HINSTANCE instance)
 		return false;
 	}
 
-	// Temporary compatibility: the existing WndProc and renderer use g_hwnd.
-	g_hwnd = hwnd_;
 	return true;
 }
 
@@ -126,7 +123,6 @@ void Window::Destroy()
 		DestroyWindow(hwnd_);
 
 	hwnd_ = nullptr;
-	g_hwnd = nullptr;
 
 	if (classRegistered_)
 	{
