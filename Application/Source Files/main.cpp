@@ -36,8 +36,6 @@ using Microsoft::WRL::ComPtr;
 
 static std::atomic<bool> g_running{ true };
 
-static SceneState g_sceneState;
-
 static std::atomic<uint64_t> g_mainResizeRequest{ 0 };
 static std::atomic<uint64_t> g_sceneResizeRequest{ 0 };
 
@@ -89,7 +87,10 @@ private:
 	Window window_;
 	std::thread sceneThread_;
 	std::thread renderThread_;
-	SceneWorker sceneWorker_{ g_sceneState, g_running };
+
+	SceneState sceneState_;
+	SceneWorker sceneWorker_{ sceneState_, g_running };
+	
 	Renderer renderer_;
 };
 
@@ -117,10 +118,10 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), g_running, g_sceneState, g_inputQueue, g_sceneResizeRequest, g_mainResizeRequest,
+	renderer_.Run(window_.Handle(), g_running, sceneState_, g_inputQueue, g_sceneResizeRequest, g_mainResizeRequest,
 		g_forceMainResize, g_interactiveResize);
 #else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(g_running), std::ref(g_sceneState),
+	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(g_running), std::ref(sceneState_),
 		std::ref(g_inputQueue),	std::ref(g_sceneResizeRequest), std::ref(g_mainResizeRequest), std::ref(g_forceMainResize),
 		std::ref(g_interactiveResize));
 
