@@ -55,13 +55,6 @@ static std::atomic<bool> g_forceMainResize{ false };
 
 static InputQueue g_inputQueue;
 
-// Pack width and height into one atomic 64-bit value.
-static uint64_t PackSize(UINT width, UINT height)
-{
-	return (static_cast<uint64_t>(width) << 32) |
-		static_cast<uint64_t>(height);
-}
-
 static float DpiScale(HWND hwnd)
 {
 	const UINT dpi = GetDpiForWindow(hwnd);
@@ -126,7 +119,7 @@ bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::at
 #if RESIZE_DIAG_ENABLED
 		// No ResizeBuffers call is needed; this requested size is already applied.
 		ResizeDiag::mainResizeAppliedSize.store(
-			PackSize(width, height),
+			ResizeUtils::PackSize(width, height),
 			std::memory_order_release);
 #endif
 		return true;
@@ -204,7 +197,7 @@ bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::at
 #if RESIZE_DIAG_ENABLED
 	// Acknowledge the size only after ResizeBuffers and RTV creation succeeded.
 	ResizeDiag::mainResizeAppliedSize.store(
-		PackSize(width, height),
+		ResizeUtils::PackSize(width, height),
 		std::memory_order_release);
 #endif
 
@@ -443,7 +436,7 @@ LRESULT Window::HandleMessage(
 		GetClientRect(hwnd, &rc);
 
 		g_mainResizeRequest.store(
-			PackSize(
+			ResizeUtils::PackSize(
 				static_cast<UINT>(rc.right - rc.left),
 				static_cast<UINT>(rc.bottom - rc.top)),
 			std::memory_order_release);
@@ -457,7 +450,7 @@ LRESULT Window::HandleMessage(
 		GetClientRect(hwnd, &rc);
 
 		g_mainResizeRequest.store(
-			PackSize(
+			ResizeUtils::PackSize(
 				static_cast<UINT>(rc.right - rc.left),
 				static_cast<UINT>(rc.bottom - rc.top)),
 			std::memory_order_release);
@@ -603,7 +596,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 	GetClientRect(window_.Handle(), &rc);
 
 	g_mainResizeRequest.store(
-		PackSize(
+		ResizeUtils::PackSize(
 			static_cast<UINT>(rc.right - rc.left),
 			static_cast<UINT>(rc.bottom - rc.top)),
 		std::memory_order_release);
