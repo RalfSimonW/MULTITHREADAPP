@@ -39,7 +39,6 @@ static std::atomic<uint64_t> g_sceneResizeRequest{ 0 };
 static std::atomic<bool> g_interactiveResize{ false };
 static std::atomic<bool> g_forceMainResize{ false };
 
-static InputQueue g_inputQueue;
 
 // -----------------------------------------------------------------------------
 // Logging and D3D helpers
@@ -74,7 +73,7 @@ class Application final
 {
 public:
 	Application()
-		: window_(g_inputQueue, mainResizeRequest_, g_interactiveResize, g_forceMainResize, running_)
+		: window_(inputQueue_, mainResizeRequest_, g_interactiveResize, g_forceMainResize, running_)
 	{
 	}
 
@@ -83,6 +82,7 @@ public:
 private:
 	std::atomic<bool> running_{ true };
 	std::atomic<uint64_t> mainResizeRequest_{ 0 };
+	InputQueue inputQueue_;
 
 	Window window_;
 	std::thread sceneThread_;
@@ -118,11 +118,11 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), running_, sceneState_, g_inputQueue, g_sceneResizeRequest, mainResizeRequest_,
+	renderer_.Run(window_.Handle(), running_, sceneState_, inputQueue_, g_sceneResizeRequest, mainResizeRequest_,
 		g_forceMainResize, g_interactiveResize);
 #else
 	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(running_), std::ref(sceneState_),
-		std::ref(g_inputQueue),	std::ref(g_sceneResizeRequest), std::ref(mainResizeRequest_), std::ref(g_forceMainResize),
+		std::ref(inputQueue_),	std::ref(g_sceneResizeRequest), std::ref(mainResizeRequest_), std::ref(g_forceMainResize),
 		std::ref(g_interactiveResize));
 
 	MSG msg{};
