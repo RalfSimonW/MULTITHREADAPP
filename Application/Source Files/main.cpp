@@ -63,19 +63,6 @@ static float DpiScale(HWND hwnd)
 	return static_cast<float>(dpi ? dpi : 96) / 96.0f;
 }
 
-static void QueueInput(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	InputEvent event{};
-	event.message = message;
-	event.wParam = wParam;
-	event.lParam = lParam;
-	event.ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
-	event.shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
-	event.alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
-
-	g_inputQueue.Push(event);
-}
-
 // -----------------------------------------------------------------------------
 // Logging and D3D helpers
 // -----------------------------------------------------------------------------
@@ -386,7 +373,7 @@ LRESULT Window::HandleMessage(
 	case WM_CHAR:
 	case WM_SETFOCUS:
 	case WM_KILLFOCUS:
-		QueueInput(message, wParam, lParam);
+		QueueInput(g_inputQueue, message, wParam, lParam);
 
 		// Capture/release stays on the HWND-owning UI thread.
 		if (message == WM_LBUTTONDOWN ||

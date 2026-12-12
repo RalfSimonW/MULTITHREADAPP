@@ -3,6 +3,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+class InputQueue;
+
 class Window final
 {
 public:
@@ -18,6 +20,12 @@ private:
 
     LRESULT HandleMessage(
         HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
+
+    static void QueueInput(
+        InputQueue& inputQueue,
+        UINT message,
+        WPARAM wParam,
+        LPARAM lParam);
 
     static constexpr wchar_t ClassName[] =
         L"ImGuiD3D11ThreeThreadSample";
