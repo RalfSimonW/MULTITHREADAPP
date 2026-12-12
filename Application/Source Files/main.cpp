@@ -203,7 +203,7 @@ LRESULT Window::HandleMessage(
 				static_cast<UINT>(rc.bottom - rc.top)),
 			std::memory_order_release);
 
-		g_interactiveResize.store(false, std::memory_order_release);
+		interactiveResize_.store(false, std::memory_order_release);
 		g_forceMainResize.store(true, std::memory_order_release);
 
 #if RESIZE_DIAG_ENABLED
@@ -322,7 +322,7 @@ class Application final
 {
 public:
 	Application()
-		: window_(g_inputQueue, g_mainResizeRequest)
+		: window_(g_inputQueue, g_mainResizeRequest, g_interactiveResize)
 	{
 	}
 

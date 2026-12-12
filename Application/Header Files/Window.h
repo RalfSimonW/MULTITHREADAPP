@@ -11,7 +11,7 @@ class InputQueue;
 class Window final
 {
 public:
-    explicit Window(InputQueue& inputQueue, std::atomic<uint64_t>& mainResizeRequest);
+    explicit Window(InputQueue& inputQueue, std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& interactiveResize);
 
     bool Create(HINSTANCE instance);
     void Show(int showCommand);
@@ -43,4 +43,5 @@ private:
     
     InputQueue& inputQueue_;
     std::atomic<uint64_t>& mainResizeRequest_;
+    std::atomic<bool>& interactiveResize_;
 };
