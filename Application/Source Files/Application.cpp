@@ -7,6 +7,10 @@
 #define SINGLE_THREAD_RENDER_TEST 0
 #endif
 
+Application::Application() : window_(inputQueue_, mainResizeRequest_, interactiveResize_, forceMainResize_, running_)
+{
+}
+
 int Application::Run(HINSTANCE instance, int showCommand)
 {
 	// Must happen before creating any HWND

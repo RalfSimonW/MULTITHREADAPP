@@ -14,10 +14,7 @@
 class Application final
 {
 public:
-	Application()
-		: window_(inputQueue_, mainResizeRequest_, interactiveResize_, forceMainResize_, running_)
-	{
-	}
+	Application();
 
 	int Run(HINSTANCE instance, int showCommand);
 
