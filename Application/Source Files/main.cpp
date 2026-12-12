@@ -36,6 +36,8 @@
 #include "Diagnostics\ResizeDiag.h"
 #include "ResizeUtils.h"
 
+#include "Window.h"
+
 using Microsoft::WRL::ComPtr;
 
 #ifndef SINGLE_THREAD_RENDER_TEST
@@ -98,31 +100,6 @@ static void LogHr(const char* operation, HRESULT hr)
 // Window
 // -----------------------------------------------------------------------------
 
-class Window final
-{
-public:
-	bool Create(HINSTANCE instance);
-	void Show(int showCommand);
-	void Destroy();
-
-	HWND Handle() const noexcept { return hwnd_; }
-
-private:
-	static LRESULT CALLBACK StaticWndProc(
-		HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
-
-	LRESULT HandleMessage(
-		HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
-
-private:
-	static constexpr wchar_t ClassName[] =
-		L"ImGuiD3D11ThreeThreadSample";
-
-	HINSTANCE instance_ = nullptr;
-	HWND hwnd_ = nullptr;
-	bool classRegistered_ = false;
-};
-
 bool Window::Create(HINSTANCE instance)
 {
 	instance_ = instance;
@@ -160,15 +137,6 @@ bool Window::Create(HINSTANCE instance)
 	// Temporary compatibility: the existing WndProc and renderer use g_hwnd.
 	g_hwnd = hwnd_;
 	return true;
-}
-
-void Window::Show(int showCommand)
-{
-	if (hwnd_)
-	{
-		ShowWindow(hwnd_, showCommand);
-		UpdateWindow(hwnd_);
-	}
 }
 
 void Window::Destroy()
