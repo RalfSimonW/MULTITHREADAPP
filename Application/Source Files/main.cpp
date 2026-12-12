@@ -277,7 +277,7 @@ LRESULT Window::HandleMessage(
 	case WM_CHAR:
 	case WM_SETFOCUS:
 	case WM_KILLFOCUS:
-		QueueInput(g_inputQueue, message, wParam, lParam);
+		QueueInput(inputQueue_, message, wParam, lParam);
 
 		// Capture/release stays on the HWND-owning UI thread.
 		if (message == WM_LBUTTONDOWN ||
@@ -321,6 +321,11 @@ LRESULT Window::HandleMessage(
 class Application final
 {
 public:
+	Application()
+		: window_(g_inputQueue)
+	{
+	}
+
 	int Run(HINSTANCE instance, int showCommand);
 
 private:

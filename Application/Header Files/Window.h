@@ -8,6 +8,8 @@ class InputQueue;
 class Window final
 {
 public:
+    explicit Window(InputQueue& inputQueue);
+
     bool Create(HINSTANCE instance);
     void Show(int showCommand);
     void Destroy();
@@ -35,4 +37,7 @@ private:
     HINSTANCE instance_ = nullptr;
     HWND hwnd_ = nullptr;
     bool classRegistered_ = false;
+    
+    InputQueue& inputQueue_;
+
 };

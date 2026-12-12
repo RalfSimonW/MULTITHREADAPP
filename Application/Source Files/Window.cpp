@@ -2,6 +2,10 @@
 
 #include "InputQueue.h"
 
+Window::Window(InputQueue& inputQueue) : inputQueue_(inputQueue)
+{
+}
+
 bool Window::Create(HINSTANCE instance)
 {
 	instance_ = instance;
