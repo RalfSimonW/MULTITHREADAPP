@@ -183,7 +183,7 @@ LRESULT Window::HandleMessage(
 		RECT rc{};
 		GetClientRect(hwnd, &rc);
 
-		g_mainResizeRequest.store(
+		mainResizeRequest_.store(
 			ResizeUtils::PackSize(
 				static_cast<UINT>(rc.right - rc.left),
 				static_cast<UINT>(rc.bottom - rc.top)),
@@ -197,7 +197,7 @@ LRESULT Window::HandleMessage(
 		RECT rc{};
 		GetClientRect(hwnd, &rc);
 
-		g_mainResizeRequest.store(
+		mainResizeRequest_.store(
 			ResizeUtils::PackSize(
 				static_cast<UINT>(rc.right - rc.left),
 				static_cast<UINT>(rc.bottom - rc.top)),
@@ -218,7 +218,7 @@ LRESULT Window::HandleMessage(
 		if (wParam == IDT_RESIZE_SUMMARY)
 		{
 			const uint64_t requestedSize =
-				g_mainResizeRequest.load(std::memory_order_acquire);
+				mainResizeRequest_.load(std::memory_order_acquire);
 
 			const uint64_t appliedSize =
 				ResizeDiag::mainResizeAppliedSize.load(
@@ -322,7 +322,7 @@ class Application final
 {
 public:
 	Application()
-		: window_(g_inputQueue)
+		: window_(g_inputQueue, g_mainResizeRequest)
 	{
 	}
 

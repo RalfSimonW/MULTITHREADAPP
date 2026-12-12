@@ -3,12 +3,15 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <atomic>
+#include <cstdint>
+
 class InputQueue;
 
 class Window final
 {
 public:
-    explicit Window(InputQueue& inputQueue);
+    explicit Window(InputQueue& inputQueue, std::atomic<uint64_t>& mainResizeRequest);
 
     bool Create(HINSTANCE instance);
     void Show(int showCommand);
@@ -39,5 +42,5 @@ private:
     bool classRegistered_ = false;
     
     InputQueue& inputQueue_;
-
+    std::atomic<uint64_t>& mainResizeRequest_;
 };
