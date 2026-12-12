@@ -302,7 +302,7 @@ LRESULT Window::HandleMessage(
 		return 0;
 
 	case WM_CLOSE:
-		g_running.store(false, std::memory_order_release);
+		running_.store(false, std::memory_order_release);
 		PostQuitMessage(0);
 		return 0;
 
@@ -322,7 +322,7 @@ class Application final
 {
 public:
 	Application()
-		: window_(g_inputQueue, g_mainResizeRequest, g_interactiveResize, g_forceMainResize)
+		: window_(g_inputQueue, g_mainResizeRequest, g_interactiveResize, g_forceMainResize, g_running)
 	{
 	}
 

@@ -3,9 +3,9 @@
 #include "InputQueue.h"
 
 Window::Window(InputQueue& inputQueue, std::atomic<uint64_t>& mainResizeRequest,
-	std::atomic<bool>& interactiveResize, std::atomic<bool>& forceMainResize)
+	std::atomic<bool>& interactiveResize, std::atomic<bool>& forceMainResize, std::atomic<bool>& running)
 	: inputQueue_(inputQueue), mainResizeRequest_(mainResizeRequest),
-	interactiveResize_(interactiveResize), forceMainResize_(forceMainResize)
+	interactiveResize_(interactiveResize), forceMainResize_(forceMainResize), running_(running)
 {
 }
 
