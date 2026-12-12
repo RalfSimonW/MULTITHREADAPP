@@ -57,12 +57,6 @@ static std::atomic<bool> g_forceMainResize{ false };
 
 static InputQueue g_inputQueue;
 
-static float DpiScale(HWND hwnd)
-{
-	const UINT dpi = GetDpiForWindow(hwnd);
-	return static_cast<float>(dpi ? dpi : 96) / 96.0f;
-}
-
 // -----------------------------------------------------------------------------
 // Logging and D3D helpers
 // -----------------------------------------------------------------------------

@@ -27,6 +27,8 @@ private:
         WPARAM wParam,
         LPARAM lParam);
 
+    static float DpiScale(HWND hwnd);
+
     static constexpr wchar_t ClassName[] =
         L"ImGuiD3D11ThreeThreadSample";
 

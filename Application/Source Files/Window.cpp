@@ -58,3 +58,9 @@ LRESULT CALLBACK Window::StaticWndProc(
 
 	return result;
 }
+
+float Window::DpiScale(HWND hwnd)
+{
+	const UINT dpi = GetDpiForWindow(hwnd);
+	return static_cast<float>(dpi ? dpi : 96) / 96.0f;
+}
