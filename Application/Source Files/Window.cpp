@@ -2,6 +2,57 @@
 
 #include "InputQueue.h"
 
+bool Window::Create(HINSTANCE instance)
+{
+	instance_ = instance;
+
+	WNDCLASSEXW wc{};
+	wc.cbSize = sizeof(wc);
+	wc.hInstance = instance_;
+	wc.lpfnWndProc = StaticWndProc; // Keep the existing procedure for this step.
+	wc.lpszClassName = ClassName;
+	wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
+
+	if (!RegisterClassExW(&wc))
+		return false;
+
+	classRegistered_ = true;
+
+	const DWORD style =
+		WS_POPUP | WS_THICKFRAME |
+		WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+
+	hwnd_ = CreateWindowExW(
+		0,
+		ClassName,
+		L"DX11 ImGui Three-Thread Sample",
+		style,
+		100, 100, 1280, 800,
+		nullptr, nullptr, instance_, this);
+
+	if (!hwnd_)
+	{
+		Destroy();
+		return false;
+	}
+
+	return true;
+}
+
+void Window::Destroy()
+{
+	if (hwnd_ && IsWindow(hwnd_))
+		DestroyWindow(hwnd_);
+
+	hwnd_ = nullptr;
+
+	if (classRegistered_)
+	{
+		UnregisterClassW(ClassName, instance_);
+		classRegistered_ = false;
+	}
+}
+
 void Window::Show(int showCommand)
 {
 	if (hwnd_)
