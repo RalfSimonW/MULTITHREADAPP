@@ -283,7 +283,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 	// Context / style / backend initialization block
 	if (!imguiLayer_.Initialize(
 		hwnd,
-		d3d_.device.Get(),
+		d3d_.Device(),
 		d3d_.ImmediateContext()))
 	{
 		running.store(false, std::memory_order_release);

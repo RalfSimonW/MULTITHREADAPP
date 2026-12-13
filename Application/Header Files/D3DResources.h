@@ -14,14 +14,17 @@ public:
 
     bool ResizeSceneTexture(UINT width, UINT height);
 
+    ID3D11Device* Device() const noexcept
+    {
+        return device.Get();
+    }
+    
     ID3D11DeviceContext* ImmediateContext() const noexcept
     {
         return context.Get();
     }
 
 public:
-    Microsoft::WRL::ComPtr<ID3D11Device> device;
-    
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;
 
@@ -41,6 +44,7 @@ public:
 private:
     void AssertOwnerThread() const;
 
+    Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
     std::thread::id ownerThreadId_{};
 
