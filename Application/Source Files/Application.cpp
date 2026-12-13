@@ -65,16 +65,6 @@ int Application::Run(HINSTANCE instance, int showCommand)
 	}
 #endif
 
-	running_.store(false, std::memory_order_release);
-
-	if (sceneThread_.joinable())
-		sceneThread_.join();
-
-#if !SINGLE_THREAD_RENDER_TEST
-	if (renderThread_.joinable())
-		renderThread_.join();
-#endif
-
 	Shutdown();
 
 	return 0;
