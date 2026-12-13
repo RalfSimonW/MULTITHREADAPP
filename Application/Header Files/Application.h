@@ -19,6 +19,8 @@ public:
 	int Run(HINSTANCE instance, int showCommand);
 
 private:
+	void Shutdown();
+
 	std::atomic<bool> running_{ true };
 
 	std::atomic<uint64_t> mainResizeRequest_{ 0 };

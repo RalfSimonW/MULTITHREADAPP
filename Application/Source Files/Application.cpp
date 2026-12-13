@@ -11,6 +11,21 @@ Application::Application() : window_(inputQueue_, mainResizeRequest_, interactiv
 {
 }
 
+void Application::Shutdown()
+{
+	running_.store(false, std::memory_order_release);
+
+	if (sceneThread_.joinable())
+		sceneThread_.join();
+
+#if !SINGLE_THREAD_RENDER_TEST
+	if (renderThread_.joinable())
+		renderThread_.join();
+#endif
+
+	window_.Destroy();
+}
+
 int Application::Run(HINSTANCE instance, int showCommand)
 {
 	// Must happen before creating any HWND
@@ -60,7 +75,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		renderThread_.join();
 #endif
 
-	window_.Destroy();
+	Shutdown();
 
 	return 0;
 }
