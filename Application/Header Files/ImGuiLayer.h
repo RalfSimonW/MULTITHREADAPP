@@ -8,8 +8,8 @@
 
 struct ImGuiContext;
 struct SceneSnapshot;
+struct ID3D11ShaderResourceView;
 class InputQueue;
-class D3DResources;
 
 class ImGuiLayer final
 {
@@ -35,7 +35,9 @@ public:
     void DrawInspectorWindow(const SceneSnapshot* snapshot);
 
     void DrawSceneWindow(
-        D3DResources& d3d,
+        ID3D11ShaderResourceView* sceneSrv,
+        UINT sceneWidth,
+        UINT sceneHeight,
         std::atomic<uint64_t>& sceneResizeRequest);
 
 private:

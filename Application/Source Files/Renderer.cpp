@@ -141,7 +141,7 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 	ImGui::End();
 	ImGui::PopStyleVar(3);
 
-	imguiLayer_.DrawSceneWindow(d3d_, sceneResizeRequest);
+	imguiLayer_.DrawSceneWindow(d3d_.SceneShaderResourceView(), d3d_.SceneWidth(), d3d_.SceneHeight(), sceneResizeRequest);
 }
 
 void Renderer::AssertRenderThread() const

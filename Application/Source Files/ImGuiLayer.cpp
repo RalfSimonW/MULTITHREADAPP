@@ -2,7 +2,6 @@
 
 #include "SceneState.h"
 #include <InputQueue.h>
-#include "D3DResources.h"
 
 #include "Diagnostics\ResizeDiag.h"
 
@@ -291,7 +290,11 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
     ImGui::End();
 }
 
-void ImGuiLayer::DrawSceneWindow(D3DResources& d3d, std::atomic<uint64_t>& sceneResizeRequest)
+void ImGuiLayer::DrawSceneWindow(
+    ID3D11ShaderResourceView* sceneSrv,
+    UINT sceneWidth,
+    UINT sceneHeight,
+    std::atomic<uint64_t>& sceneResizeRequest)
 {
 	if (!ImGui::Begin("Scene"))
 	{
@@ -332,15 +335,15 @@ void ImGuiLayer::DrawSceneWindow(D3DResources& d3d, std::atomic<uint64_t>& scene
 				"Scene image request=%ux%u display=%.1fx%.1f texture=%ux%u generation=%llu",
 				width, height,
 				available.x, available.y,
-				d3d.SceneWidth(), d3d.SceneHeight(),
+				sceneWidth, sceneHeight,
 				ResizeDiag::sceneTextureGeneration);
 		}
 #endif
 
-		if (d3d.SceneShaderResourceView())
+		if (sceneSrv)
 		{
 			const ImTextureID textureId =
-				(ImTextureID)(intptr_t)d3d.SceneShaderResourceView();
+				(ImTextureID)(intptr_t)sceneSrv;
 
 			ImGui::Image(textureId, available);
 		}
