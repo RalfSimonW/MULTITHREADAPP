@@ -436,6 +436,16 @@ bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 	return true;
 }
 
+HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
+{
+	AssertOwnerThread();
+
+	if (!swapChain)
+		return E_POINTER;
+
+	return swapChain->Present(syncInterval, flags);
+}
+
 void D3DResources::RenderScene(float angle)
 {
 	AssertOwnerThread();

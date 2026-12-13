@@ -370,7 +370,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 #endif
 
 		const HRESULT presentHr =
-			d3d_.swapChain->Present(1, 0);
+			d3d_.Present(1, 0);
 
 #if RESIZE_DIAG_ENABLED
 		const auto presentEnd = std::chrono::steady_clock::now();

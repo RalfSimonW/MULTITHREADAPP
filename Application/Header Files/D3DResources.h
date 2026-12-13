@@ -39,6 +39,8 @@ public:
         return sceneSRV.Get();
     }
 
+    HRESULT Present(UINT syncInterval, UINT flags);
+
     void RenderScene(float angle);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
