@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstdint>
 #include <memory>
+#include <thread>
 #include <windows.h>
 
 struct SceneSnapshot;
@@ -30,6 +31,8 @@ private:
 		std::atomic<uint64_t>& sceneResizeRequest,
 		const std::shared_ptr<const SceneSnapshot>& snapshot);
 
+	void AssertRenderThread() const;
+
 	ImGuiLayer imguiLayer_;
 	D3DResources d3d_;
 
@@ -42,4 +45,6 @@ private:
 
 	bool hasResizeAttempt = false;
 	std::chrono::steady_clock::time_point lastResizeAttempt = std::chrono::steady_clock::time_point{};
+
+	std::thread::id renderThreadId_{};
 };

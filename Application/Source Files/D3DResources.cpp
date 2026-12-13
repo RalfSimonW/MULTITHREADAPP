@@ -1,5 +1,6 @@
 #include "D3DResources.h"
 #include <algorithm>
+#include <cassert>
 #include <d3dcompiler.h>
 #include <cstring>
 
@@ -70,6 +71,9 @@ static bool CompileShader(
 // -----------------------------------------------------------------------------
 bool D3DResources::Initialize(HWND hwnd)
 {
+	// Record the thread that created the D3D device and swap chain
+	ownerThreadId_ = std::this_thread::get_id();
+
 	RECT rc{};
 	GetClientRect(hwnd, &rc);
 
@@ -148,6 +152,8 @@ bool D3DResources::Initialize(HWND hwnd)
 
 bool D3DResources::CreateBackBufferRTV()
 {
+	AssertOwnerThread();
+
 	ComPtr<ID3D11Texture2D> backBuffer;
 
 	HRESULT hr = swapChain->GetBuffer(
@@ -196,6 +202,8 @@ bool D3DResources::CreateBackBufferRTV()
 
 bool D3DResources::CreateScenePipeline()
 {
+	AssertOwnerThread();
+
 	static constexpr char shaderSource[] = R"(
         cbuffer SceneConstants : register(b0)
         {
@@ -322,6 +330,8 @@ bool D3DResources::CreateScenePipeline()
 
 bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 {
+	AssertOwnerThread();
+
 	width = std::clamp<UINT>(width, 1, 8192);
 	height = std::clamp<UINT>(height, 1, 8192);
 
@@ -424,4 +434,9 @@ bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 #endif
 
 	return true;
+}
+
+void D3DResources::AssertOwnerThread() const
+{
+	assert(ownerThreadId_ == std::this_thread::get_id());
 }

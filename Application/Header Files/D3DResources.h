@@ -2,6 +2,7 @@
 
 #include <d3d11.h>
 #include <dxgi.h>
+#include <thread>
 #include <wrl/client.h>
 
 class D3DResources final
@@ -32,4 +33,9 @@ public:
     UINT backBufferHeight = 0;
     UINT sceneWidth = 0;
     UINT sceneHeight = 0;
+private:
+    void AssertOwnerThread() const;
+
+    std::thread::id ownerThreadId_{};
+    
 };

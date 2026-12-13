@@ -6,6 +6,7 @@
 
 #include <windows.h>
 
+#include <cassert>
 #include <chrono>
 #include <thread>
 
@@ -44,6 +45,8 @@ namespace
 // -----------------------------------------------------------------------------
 void Renderer::RenderScene(const SceneSnapshot& snapshot)
 {
+	AssertRenderThread();
+
 	if (!d3d_.sceneRTV ||
 		!d3d_.sceneRasterizerState ||
 		!d3d_.sceneConstantBuffer)
@@ -219,6 +222,11 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 	imguiLayer_.DrawSceneWindow(d3d_, sceneResizeRequest);
 }
 
+void Renderer::AssertRenderThread() const
+{
+	assert(renderThreadId_ == std::this_thread::get_id());
+}
+
 // ----------------------------------------------------------------------------------
 // Render-thread message pump: Secondary viewport HWNDs are created on this thread,
 // so this thread pumps their messages. The UI thread separately pumps the main HWND.
@@ -247,6 +255,9 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest,
 	std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize, std::atomic<bool>& interactiveResize)
 {
+	// Record the thread that runs the renderer, so we can assert that ImGui calls are made on the correct thread
+	renderThreadId_ = std::this_thread::get_id();
+
 	// Create this thread's message queue before ImGui creates platform windows.
 	MSG initialMessage{};
 	PeekMessageW(&initialMessage, nullptr, 0, 0, PM_NOREMOVE);
@@ -487,6 +498,8 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 
 bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::atomic<uint64_t>& mainResizeRequest)
 {
+	AssertRenderThread();
+
 	const uint64_t request =
 		sceneResizeRequest.load(std::memory_order_acquire);
 
@@ -565,6 +578,8 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::
 bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize,
 	std::atomic<bool>& interactiveResize)
 {
+	AssertRenderThread();
+
 	UINT width = 0;
 	UINT height = 0;
 
