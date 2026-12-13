@@ -321,19 +321,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 #endif
 
 		const float clearColor[] = { 0.12f, 0.13f, 0.16f, 1.0f };
-
-		d3d_.ImmediateContext()->OMSetRenderTargets(
-			1, d3d_.backBufferRTV.GetAddressOf(), nullptr);
-
-		D3D11_VIEWPORT viewport{};
-		viewport.Width = static_cast<float>(d3d_.backBufferWidth);
-		viewport.Height = static_cast<float>(d3d_.backBufferHeight);
-		viewport.MinDepth = 0.0f;
-		viewport.MaxDepth = 1.0f;
-
-		d3d_.ImmediateContext()->RSSetViewports(1, &viewport);
-		d3d_.ImmediateContext()->ClearRenderTargetView(
-			d3d_.backBufferRTV.Get(), clearColor);
+		d3d_.PrepareMainFrame(clearColor);
 
 		imguiLayer_.RenderDrawData();
 

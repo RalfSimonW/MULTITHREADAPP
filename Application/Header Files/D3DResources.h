@@ -39,6 +39,8 @@ public:
         return sceneSRV.Get();
     }
 
+    void PrepareMainFrame(const float(&clearColor)[4]);
+
     HRESULT Present(UINT syncInterval, UINT flags);
 
     void RenderScene(float angle);

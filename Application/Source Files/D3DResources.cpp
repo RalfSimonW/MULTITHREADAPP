@@ -436,6 +436,25 @@ bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 	return true;
 }
 
+void D3DResources::PrepareMainFrame(const float(&clearColor)[4])
+{
+	AssertOwnerThread();
+
+	ID3D11RenderTargetView* renderTargets[] = { backBufferRTV.Get() };
+	context->OMSetRenderTargets(1, renderTargets, nullptr);
+
+	D3D11_VIEWPORT viewport{};
+	viewport.TopLeftX = 0.0f;
+	viewport.TopLeftY = 0.0f;
+	viewport.Width = static_cast<float>(backBufferWidth);
+	viewport.Height = static_cast<float>(backBufferHeight);
+	viewport.MinDepth = 0.0f;
+	viewport.MaxDepth = 1.0f;
+
+	context->RSSetViewports(1, &viewport);
+	context->ClearRenderTargetView(backBufferRTV.Get(), clearColor);
+}
+
 HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
 {
 	AssertOwnerThread();
