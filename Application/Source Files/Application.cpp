@@ -36,14 +36,14 @@ void Application::Shutdown()
 	window_.Destroy();
 }
 
-int Application::Run(HINSTANCE instance, int showCommand)
+bool Application::InitializeWindow(HINSTANCE instance, int showCommand)
 {
 	// Must happen before creating any HWND
 	SetProcessDpiAwarenessContext(
 		DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
 
 	if (!window_.Create(instance))
-		return 1;
+		return false;
 
 	RECT rc{};
 	GetClientRect(window_.Handle(), &rc);
@@ -55,6 +55,14 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::memory_order_release);
 
 	window_.Show(showCommand);
+
+	return true;
+}
+
+int Application::Run(HINSTANCE instance, int showCommand)
+{
+	if (!InitializeWindow(instance, showCommand))
+		return 1;
 
 	sceneThread_ =
 		std::thread(&SceneWorker::Run, &sceneWorker_);

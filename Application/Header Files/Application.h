@@ -22,6 +22,8 @@ private:
 	void RunMessageLoop();
 	void Shutdown();
 
+	bool InitializeWindow(HINSTANCE instance, int showCommand);
+
 	std::atomic<bool> running_{ true };
 
 	std::atomic<uint64_t> mainResizeRequest_{ 0 };
