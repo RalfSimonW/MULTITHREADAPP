@@ -24,7 +24,8 @@ public:
         return context.Get();
     }
 
-public:
+    void RenderScene(float angle);
+
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;
 

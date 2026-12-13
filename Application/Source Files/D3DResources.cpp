@@ -436,6 +436,90 @@ bool D3DResources::ResizeSceneTexture(UINT width, UINT height)
 	return true;
 }
 
+void D3DResources::RenderScene(float angle)
+{
+	AssertOwnerThread();
+
+	if (!sceneRTV ||
+		!sceneRasterizerState ||
+		!sceneConstantBuffer)
+	{
+		return;
+	}
+
+	auto* context = ImmediateContext();
+
+	D3D11_VIEWPORT viewport{};
+	viewport.Width = static_cast<float>(sceneWidth);
+	viewport.Height = static_cast<float>(sceneHeight);
+	viewport.MinDepth = 0.0f;
+	viewport.MaxDepth = 1.0f;
+
+	const float clearColor[] = { 0.075f, 0.085f, 0.11f, 1.0f };
+
+	ID3D11ShaderResourceView* nullSRV = nullptr;
+	context->PSSetShaderResources(0, 1, &nullSRV);
+
+	context->OMSetRenderTargets(
+		1, sceneRTV.GetAddressOf(), nullptr);
+	context->RSSetViewports(1, &viewport);
+
+	// Establish scene state explicitly instead of inheriting UI state.
+	context->RSSetState(sceneRasterizerState.Get());
+	context->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
+	context->OMSetDepthStencilState(nullptr, 0);
+
+	context->ClearRenderTargetView(
+		sceneRTV.Get(), clearColor);
+
+	struct SceneConstants
+	{
+		float angle;
+		float padding[3];
+	};
+
+	static_assert(sizeof(SceneConstants) == 16);
+
+	D3D11_MAPPED_SUBRESOURCE mapped{};
+	const HRESULT mapHr = context->Map(
+		sceneConstantBuffer.Get(),
+		0,
+		D3D11_MAP_WRITE_DISCARD,
+		0,
+		&mapped);
+
+	if (SUCCEEDED(mapHr))
+	{
+		auto* constants =
+			static_cast<SceneConstants*>(mapped.pData);
+
+		constants->angle = angle;
+		constants->padding[0] = 0.0f;
+		constants->padding[1] = 0.0f;
+		constants->padding[2] = 0.0f;
+
+		context->Unmap(sceneConstantBuffer.Get(), 0);
+
+		context->IASetInputLayout(nullptr);
+		context->IASetPrimitiveTopology(
+			D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+		context->VSSetShader(sceneVS.Get(), nullptr, 0);
+		context->VSSetConstantBuffers(
+			0, 1, sceneConstantBuffer.GetAddressOf());
+		context->PSSetShader(scenePS.Get(), nullptr, 0);
+
+		context->Draw(3, 0);
+	}
+	else
+	{
+		LogHr("Map(scene constant buffer)", mapHr);
+	}
+
+	// ImGui samples the scene SRV after this function returns.
+	context->OMSetRenderTargets(0, nullptr, nullptr);
+}
+
 void D3DResources::AssertOwnerThread() const
 {
 	assert(ownerThreadId_ == std::this_thread::get_id());
