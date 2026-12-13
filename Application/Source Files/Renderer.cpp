@@ -54,7 +54,7 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 		return;
 	}
 
-	auto* context = d3d_.context.Get();
+	auto* context = d3d_.ImmediateContext();
 
 	D3D11_VIEWPORT viewport{};
 	viewport.Width = static_cast<float>(d3d_.sceneWidth);
@@ -284,7 +284,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 	if (!imguiLayer_.Initialize(
 		hwnd,
 		d3d_.device.Get(),
-		d3d_.context.Get()))
+		d3d_.ImmediateContext()))
 	{
 		running.store(false, std::memory_order_release);
 		return;
@@ -400,7 +400,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 
 		const float clearColor[] = { 0.12f, 0.13f, 0.16f, 1.0f };
 
-		d3d_.context->OMSetRenderTargets(
+		d3d_.ImmediateContext()->OMSetRenderTargets(
 			1, d3d_.backBufferRTV.GetAddressOf(), nullptr);
 
 		D3D11_VIEWPORT viewport{};
@@ -409,8 +409,8 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		viewport.MinDepth = 0.0f;
 		viewport.MaxDepth = 1.0f;
 
-		d3d_.context->RSSetViewports(1, &viewport);
-		d3d_.context->ClearRenderTargetView(
+		d3d_.ImmediateContext()->RSSetViewports(1, &viewport);
+		d3d_.ImmediateContext()->ClearRenderTargetView(
 			d3d_.backBufferRTV.Get(), clearColor);
 
 		imguiLayer_.RenderDrawData();
@@ -487,10 +487,10 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 	// Platform-window destruction, backend shutdown, and context destruction 
 	imguiLayer_.Shutdown();
 
-	if (d3d_.context)
+	if (d3d_.ImmediateContext())
 	{
-		d3d_.context->ClearState();
-		d3d_.context->Flush();
+		d3d_.ImmediateContext()->ClearState();
+		d3d_.ImmediateContext()->Flush();
 	}
 
 	d3d_ = D3DResources{};
@@ -622,7 +622,7 @@ bool Renderer::ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::at
 	hasResizeAttempt = true;
 	lastResizeAttempt = now;
 
-	d3d_.context->OMSetRenderTargets(0, nullptr, nullptr);
+	d3d_.ImmediateContext()->OMSetRenderTargets(0, nullptr, nullptr);
 	d3d_.backBufferRTV.Reset();
 
 #if RESIZE_DIAG_ENABLED
