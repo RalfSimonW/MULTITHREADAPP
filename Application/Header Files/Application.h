@@ -19,6 +19,8 @@ public:
 	int Run(HINSTANCE instance, int showCommand);
 
 private:
+	void RunWorkers();
+
 	void RunMessageLoop();
 	void Shutdown();
 

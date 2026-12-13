@@ -11,6 +11,23 @@ Application::Application() : window_(inputQueue_, mainResizeRequest_, interactiv
 {
 }
 
+void Application::RunWorkers()
+{
+	sceneThread_ =
+		std::thread(&SceneWorker::Run, &sceneWorker_);
+
+#if SINGLE_THREAD_RENDER_TEST
+	renderer_.Run(window_.Handle(), running_, sceneState_, inputQueue_, sceneResizeRequest_, mainResizeRequest_,
+		forceMainResize_, interactiveResize_);
+#else
+	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(running_), std::ref(sceneState_),
+		std::ref(inputQueue_), std::ref(sceneResizeRequest_), std::ref(mainResizeRequest_), std::ref(forceMainResize_),
+		std::ref(interactiveResize_));
+
+	RunMessageLoop();
+#endif
+}
+
 void Application::RunMessageLoop()
 {
 	MSG msg{};
@@ -64,19 +81,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 	if (!InitializeWindow(instance, showCommand))
 		return 1;
 
-	sceneThread_ =
-		std::thread(&SceneWorker::Run, &sceneWorker_);
-
-#if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), running_, sceneState_, inputQueue_, sceneResizeRequest_, mainResizeRequest_,
-		forceMainResize_, interactiveResize_);
-#else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(running_), std::ref(sceneState_),
-		std::ref(inputQueue_), std::ref(sceneResizeRequest_), std::ref(mainResizeRequest_), std::ref(forceMainResize_),
-		std::ref(interactiveResize_));
-
-	RunMessageLoop();
-#endif
+	RunWorkers();
 
 	Shutdown();
 
