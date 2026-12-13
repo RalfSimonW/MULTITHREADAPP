@@ -31,8 +31,12 @@ void Application::RunWorkers()
 void Application::RunMessageLoop()
 {
 	MSG msg{};
-	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
+	while (running_.load(std::memory_order_acquire))
 	{
+		const BOOL result = GetMessageW(&msg, nullptr, 0, 0);
+		if (result <= 0)
+			break;
+
 		TranslateMessage(&msg);
 		DispatchMessageW(&msg);
 	}

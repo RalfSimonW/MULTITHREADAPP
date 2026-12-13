@@ -269,6 +269,16 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		return;
 	}
 
+	// Posts a harmless WM_NULL when Run exits including its early initialization failure returns.
+	struct WakeUiOnExit
+	{
+		HWND hwnd;
+		~WakeUiOnExit()
+		{
+			PostMessageW(hwnd, WM_NULL, 0, 0);
+		}
+	} wakeUiOnExit{ hwnd };
+
 	ImGuiContext* imgui = imguiLayer_.Context();
 	ImGui::SetCurrentContext(imgui);
 	ImGuiIO& io = ImGui::GetIO();
