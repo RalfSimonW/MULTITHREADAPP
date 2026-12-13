@@ -19,6 +19,7 @@ public:
 	int Run(HINSTANCE instance, int showCommand);
 
 private:
+	void RunMessageLoop();
 	void Shutdown();
 
 	std::atomic<bool> running_{ true };

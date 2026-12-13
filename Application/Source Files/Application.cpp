@@ -11,6 +11,16 @@ Application::Application() : window_(inputQueue_, mainResizeRequest_, interactiv
 {
 }
 
+void Application::RunMessageLoop()
+{
+	MSG msg{};
+	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
+	{
+		TranslateMessage(&msg);
+		DispatchMessageW(&msg);
+	}
+}
+
 void Application::Shutdown()
 {
 	running_.store(false, std::memory_order_release);
@@ -57,12 +67,7 @@ int Application::Run(HINSTANCE instance, int showCommand)
 		std::ref(inputQueue_), std::ref(sceneResizeRequest_), std::ref(mainResizeRequest_), std::ref(forceMainResize_),
 		std::ref(interactiveResize_));
 
-	MSG msg{};
-	while (GetMessageW(&msg, nullptr, 0, 0) > 0)
-	{
-		TranslateMessage(&msg);
-		DispatchMessageW(&msg);
-	}
+	RunMessageLoop();
 #endif
 
 	Shutdown();
