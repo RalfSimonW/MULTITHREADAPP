@@ -24,6 +24,21 @@ public:
         return context.Get();
     }
 
+    UINT SceneWidth() const noexcept
+    {
+        return sceneWidth;
+    }
+
+    UINT SceneHeight() const noexcept
+    {
+        return sceneHeight;
+    }
+
+    ID3D11ShaderResourceView* SceneShaderResourceView() const noexcept
+    {
+        return sceneSRV.Get();
+    }
+
     void RenderScene(float angle);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
@@ -31,8 +46,7 @@ public:
 
     Microsoft::WRL::ComPtr<ID3D11Texture2D> sceneTexture;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> sceneRTV;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> sceneSRV;
-
+    
     Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;
     Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstantBuffer;
@@ -40,13 +54,16 @@ public:
 
     UINT backBufferWidth = 0;
     UINT backBufferHeight = 0;
-    UINT sceneWidth = 0;
-    UINT sceneHeight = 0;
+
 private:
     void AssertOwnerThread() const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context;
     std::thread::id ownerThreadId_{};
+
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> sceneSRV;
+    UINT sceneWidth = 0;
+    UINT sceneHeight = 0;
 
 };

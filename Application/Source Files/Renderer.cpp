@@ -459,7 +459,7 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::
 			"mainApplied=0x%016llX (%ux%u)",
 			static_cast<unsigned long long>(request),
 			width, height,
-			d3d_.sceneWidth, d3d_.sceneHeight,
+			d3d_.SceneWidth(), d3d_.SceneHeight(),
 			static_cast<unsigned long long>(mainRequest),
 			mainWidth, mainHeight,
 			static_cast<unsigned long long>(mainApplied),
@@ -470,8 +470,8 @@ bool Renderer::ApplySceneResize(std::atomic<uint64_t>& sceneResizeRequest, std::
 	if (width == 0 || height == 0)
 		return true;
 
-	if (width == d3d_.sceneWidth &&
-		height == d3d_.sceneHeight)
+	if (width == d3d_.SceneWidth() &&
+		height == d3d_.SceneHeight())
 	{
 		return true;
 	}

@@ -332,15 +332,15 @@ void ImGuiLayer::DrawSceneWindow(D3DResources& d3d, std::atomic<uint64_t>& scene
 				"Scene image request=%ux%u display=%.1fx%.1f texture=%ux%u generation=%llu",
 				width, height,
 				available.x, available.y,
-				d3d.sceneWidth, d3d.sceneHeight,
+				d3d.SceneWidth(), d3d.SceneHeight(),
 				ResizeDiag::sceneTextureGeneration);
 		}
 #endif
 
-		if (d3d.sceneSRV)
+		if (d3d.SceneShaderResourceView())
 		{
 			const ImTextureID textureId =
-				(ImTextureID)(intptr_t)d3d.sceneSRV.Get();
+				(ImTextureID)(intptr_t)d3d.SceneShaderResourceView();
 
 			ImGui::Image(textureId, available);
 		}
