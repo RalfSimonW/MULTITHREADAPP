@@ -8,7 +8,7 @@
 #include "InputQueue.h"
 #include "SceneState.h"
 #include "SceneWorker.h"
-#include "Renderer.h"
+#include <Renderer.h>
 #include "Window.h"
 
 class Application final

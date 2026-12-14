@@ -10,15 +10,25 @@
 #include <windows.h>
 
 struct SceneSnapshot;
+class InputQueue;
 class SceneState;
+
+struct RendererRunContext
+{
+	HWND hwnd;
+	std::atomic<bool>& running;
+	SceneState& sceneState;
+	InputQueue& inputQueue;
+	std::atomic<uint64_t>& sceneResizeRequest;
+	std::atomic<uint64_t>& mainResizeRequest;
+	std::atomic<bool>& forceMainResize;
+	std::atomic<bool>& interactiveResize;
+};
 
 class Renderer final
 {
 public:
-	void Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-		InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest,
-		std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize,
-		std::atomic<bool>& interactiveResize);
+	void Run(const RendererRunContext& context);
 
 private:
 	bool ApplyMainResize(std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize, std::atomic<bool>& interactiveResize);

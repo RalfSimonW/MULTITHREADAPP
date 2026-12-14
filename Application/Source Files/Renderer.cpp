@@ -1,5 +1,7 @@
 ﻿#include "Renderer.h"
+
 #include "SceneState.h"
+#include "InputQueue.h"
 
 #include "Diagnostics\ResizeDiag.h"
 #include "ResizeUtils.h"
@@ -172,9 +174,7 @@ void Renderer::PumpRenderThreadMessages(std::atomic<bool>& running)
 // -----------------------------------------------------------------------------
 // Render thread: owns D3D11, ImGui, and all ImGui calls.
 // -----------------------------------------------------------------------------
-void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState,
-	InputQueue& inputQueue, std::atomic<uint64_t>& sceneResizeRequest,
-	std::atomic<uint64_t>& mainResizeRequest, std::atomic<bool>& forceMainResize, std::atomic<bool>& interactiveResize)
+void Renderer::Run(const RendererRunContext& context)
 {
 	// Record the thread that runs the renderer, so we can assert that ImGui calls are made on the correct thread
 	renderThreadId_ = std::this_thread::get_id();
@@ -191,23 +191,23 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		{
 			PostMessageW(hwnd, WM_NULL, 0, 0);
 		}
-	} wakeUiOnExit{ hwnd };
+	} wakeUiOnExit{ context.hwnd };
 
-	if (!d3d_.Initialize(hwnd) ||
+	if (!d3d_.Initialize(context.hwnd) ||
 		!d3d_.CreateScenePipeline() ||
 		!d3d_.ResizeSceneTexture(640, 480))
 	{
-		running.store(false, std::memory_order_release);
+		context.running.store(false, std::memory_order_release);
 		return;
 	}
 
 	// Context / style / backend initialization block
 	if (!imguiLayer_.Initialize(
-		hwnd,
+		context.hwnd,
 		d3d_.Device(),
 		d3d_.ImmediateContext()))
 	{
-		running.store(false, std::memory_order_release);
+		context.running.store(false, std::memory_order_release);
 		return;
 	}
 
@@ -224,7 +224,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 					end - start).count());
 		};
 
-	while (running.load(std::memory_order_acquire))
+	while (context.running.load(std::memory_order_acquire))
 	{
 #if RESIZE_DIAG_ENABLED
 		// A frame that began before the resize session won't be measured.
@@ -235,18 +235,17 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 #endif
 
 		imguiLayer_.SetCurrentContext(); // per frame
-		PumpRenderThreadMessages(running);
-
-		if (!running.load(std::memory_order_acquire))
+		PumpRenderThreadMessages(context.running);
+		if (!context.running.load(std::memory_order_acquire))
 			break;
 
 #if RESIZE_DIAG_ENABLED
 		const auto mainResizeStart = std::chrono::steady_clock::now();
 #endif
 
-		if (!ApplyMainResize(mainResizeRequest, forceMainResize, interactiveResize))
+		if (!ApplyMainResize(context.mainResizeRequest, context.forceMainResize, context.interactiveResize))
 		{
-			running.store(false, std::memory_order_release);
+			context.running.store(false, std::memory_order_release);
 			break;
 		}
 
@@ -258,7 +257,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 		const auto sceneApplyStart = std::chrono::steady_clock::now();
 #endif
 
-		const bool sceneResizeOk = ApplySceneResize(sceneResizeRequest, mainResizeRequest);
+		const bool sceneResizeOk = ApplySceneResize(context.sceneResizeRequest, context.mainResizeRequest);
 
 #if RESIZE_DIAG_ENABLED
 		const auto sceneApplyEnd = std::chrono::steady_clock::now();
@@ -268,14 +267,14 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 
 		if (!sceneResizeOk)
 		{
-			running.store(false, std::memory_order_release);
+			context.running.store(false, std::memory_order_release);
 			break;
 		}
 
 		UINT clientWidth = 0;
 		UINT clientHeight = 0;
 		ResizeUtils::UnpackSize(
-			mainResizeRequest.load(std::memory_order_acquire),
+			context.mainResizeRequest.load(std::memory_order_acquire),
 			clientWidth,
 			clientHeight);
 
@@ -285,7 +284,7 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 			continue;
 		}
 
-		auto snapshot = sceneState.Load();
+		auto snapshot = context.sceneState.Load();
 
 #if RESIZE_DIAG_ENABLED
 		const auto renderSceneStart = std::chrono::steady_clock::now();
@@ -302,11 +301,11 @@ void Renderer::Run(HWND hwnd, std::atomic<bool>& running, SceneState& sceneState
 #endif
 
 		// Called only on the render thread. The main-window WndProc never calls ImGui.
-		imguiLayer_.ProcessQueuedInput(inputQueue);
+		imguiLayer_.ProcessQueuedInput(context.inputQueue);
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui(hwnd, sceneResizeRequest, snapshot);
+		DrawMainImGui( context.hwnd, context.sceneResizeRequest, snapshot);
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 
 		imguiLayer_.EndFrame();

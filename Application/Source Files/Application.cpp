@@ -16,16 +16,28 @@ void Application::RunWorkers()
 	sceneThread_ =
 		std::thread(&SceneWorker::Run, &sceneWorker_);
 
+	RendererRunContext rendererContext{
+	window_.Handle(),
+	running_,
+	sceneState_,
+	inputQueue_,
+	sceneResizeRequest_,
+	mainResizeRequest_,
+	forceMainResize_,
+	interactiveResize_
+	};
+
 #if SINGLE_THREAD_RENDER_TEST
-	renderer_.Run(window_.Handle(), running_, sceneState_, inputQueue_, sceneResizeRequest_, mainResizeRequest_,
-		forceMainResize_, interactiveResize_);
+	renderer_.Run(rendererContext);
 #else
-	renderThread_ = std::thread(&Renderer::Run, &renderer_, window_.Handle(), std::ref(running_), std::ref(sceneState_),
-		std::ref(inputQueue_), std::ref(sceneResizeRequest_), std::ref(mainResizeRequest_), std::ref(forceMainResize_),
-		std::ref(interactiveResize_));
+	renderThread_ = std::thread(
+		&Renderer::Run,
+		&renderer_,
+		rendererContext);
 
 	RunMessageLoop();
 #endif
+
 }
 
 void Application::RunMessageLoop()
