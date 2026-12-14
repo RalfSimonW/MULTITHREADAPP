@@ -5,6 +5,14 @@
 #include <iostream>
 #include <memory>
 
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <mutex>
+#include <thread>
+#include <vector>
+
+
 #define CHECK(condition)                                                   \
     do                                                                     \
     {                                                                      \
@@ -84,11 +92,177 @@ void TestSceneState()
     CHECK(loaded == next);
 }
 
+// Test InputQueue with multiple producers and consumers
+void TestInputQueueConcurrentProducersAndConsumers()
+{
+    constexpr std::uint32_t producerCount = 4;
+    constexpr std::uint32_t consumerCount = 3;
+    constexpr std::uint32_t eventsPerProducer = 10'000;
+    constexpr std::uint32_t totalEvents = producerCount * eventsPerProducer;
+
+    InputQueue queue;
+    std::atomic<std::uint32_t> producersRemaining{ producerCount };
+
+    std::mutex collectedMutex;
+    std::vector<InputEvent> collected;
+    collected.reserve(totalEvents);
+
+    std::vector<std::thread> consumers;
+    consumers.reserve(consumerCount);
+
+    for (std::uint32_t i = 0; i < consumerCount; ++i)
+    {
+        consumers.emplace_back([&]
+            {
+                for (;;)
+                {
+                    auto batch = queue.TakeAll();
+
+                    if (!batch.empty())
+                    {
+                        std::lock_guard<std::mutex> lock(collectedMutex);
+                        collected.insert(
+                            collected.end(),
+                            batch.begin(),
+                            batch.end());
+                        continue;
+                    }
+
+                    if (producersRemaining.load(std::memory_order_acquire) == 0)
+                    {
+                        // Check once more after observing that every producer
+                        // has finished, in case events remain in the queue.
+                        batch = queue.TakeAll();
+
+                        if (batch.empty())
+                        {
+                            break;
+                        }
+
+                        std::lock_guard<std::mutex> lock(collectedMutex);
+                        collected.insert(
+                            collected.end(),
+                            batch.begin(),
+                            batch.end());
+                        continue;
+                    }
+
+                    std::this_thread::yield();
+                }
+            });
+    }
+
+    std::vector<std::thread> producers;
+    producers.reserve(producerCount);
+
+    for (std::uint32_t producerId = 0; producerId < producerCount; ++producerId)
+    {
+        producers.emplace_back([&, producerId]
+            {
+                for (std::uint32_t i = 0; i < eventsPerProducer; ++i)
+                {
+                    const std::uint32_t id =
+                        producerId * eventsPerProducer + i;
+
+                    InputEvent event{
+                        WM_APP,
+                        static_cast<WPARAM>(id),
+                        0,
+                        false,
+                        false,
+                        false
+                    };
+
+                    queue.Push(event);
+                }
+
+                producersRemaining.fetch_sub(1, std::memory_order_release);
+            });
+    }
+
+    for (auto& producer : producers)
+    {
+        producer.join();
+    }
+
+    for (auto& consumer : consumers)
+    {
+        consumer.join();
+    }
+
+    CHECK(collected.size() == totalEvents);
+
+    std::vector<unsigned char> seen(totalEvents, 0);
+
+    for (const InputEvent& event : collected)
+    {
+        CHECK(event.message == WM_APP);
+
+        const auto id = static_cast<std::uint32_t>(event.wParam);
+        CHECK(id < totalEvents);
+        CHECK(seen[id] == 0);
+
+        seen[id] = 1;
+    }
+
+    for (unsigned char wasSeen : seen)
+    {
+        CHECK(wasSeen == 1);
+    }
+
+    CHECK(queue.TakeAll().empty());
+}
+
+// Test SceneState with concurrent publishing and loading
+void TestSceneStateConcurrentPublishAndLoad()
+{
+    constexpr int publishCount = 100'000;
+
+    SceneState state;
+    std::atomic<bool> publishingFinished{ false };
+
+    std::thread publisher([&]
+        {
+            for (int i = 0; i < publishCount; ++i)
+            {
+                auto snapshot = std::make_shared<SceneSnapshot>();
+                snapshot->angle = static_cast<float>(i);
+
+                state.Publish(snapshot);
+            }
+
+            publishingFinished.store(true, std::memory_order_release);
+        });
+
+    std::thread reader([&]
+        {
+            do
+            {
+                const auto snapshot = state.Load();
+
+                CHECK(snapshot != nullptr);
+                CHECK(std::isfinite(snapshot->angle));
+                CHECK(snapshot->angle >= 0.0f);
+                CHECK(snapshot->angle < static_cast<float>(publishCount));
+            } while (!publishingFinished.load(std::memory_order_acquire));
+        });
+
+    publisher.join();
+    reader.join();
+
+    const auto finalSnapshot = state.Load();
+    CHECK(finalSnapshot != nullptr);
+    CHECK(finalSnapshot->angle == static_cast<float>(publishCount - 1));
+}
+
 // Entry point for the shared-state tests
 int main()
 {
     TestInputQueue();
     TestSceneState();
+
+    TestInputQueueConcurrentProducersAndConsumers();
+	TestSceneStateConcurrentPublishAndLoad();
 
     std::cout << "Shared-state tests passed.\n";
     return 0;
