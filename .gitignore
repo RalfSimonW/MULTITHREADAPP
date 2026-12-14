@@ -1,5 +1,8 @@
 # Adding VS files to gitignore - Samstag, 5. Oktober 2019 16:20
 
+# Tests
+Application/Tests/obj/
+
 # Binaries
 bin/
 bin-int/

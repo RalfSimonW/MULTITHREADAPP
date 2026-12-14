@@ -31,3 +31,6 @@ group "Core"
 include "Application"
 group ""
 
+group "Tests"
+include "Application/Tests"
+group ""

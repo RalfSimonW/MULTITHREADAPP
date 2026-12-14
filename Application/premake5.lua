@@ -21,6 +21,12 @@ project "Application"
 		"**.png",
 	}
 
+	-- Exclude the test source from the applications recursive file list
+	removefiles
+	{
+		"Tests/**",
+	}
+
 	-- Additional include directories (take them all)
 	includedirs
 	{
