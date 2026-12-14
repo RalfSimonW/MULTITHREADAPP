@@ -47,4 +47,7 @@ private:
 	std::chrono::steady_clock::time_point lastResizeAttempt = std::chrono::steady_clock::time_point{};
 
 	std::thread::id renderThreadId_{};
+
+	bool layoutBuilt_ = false;
+
 };

@@ -121,13 +121,12 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 
 	const ImGuiID dockId = ImGui::GetID("MainDockspace");
 
-	static bool layoutBuilt = false;
-	if (!layoutBuilt)
+	if (!layoutBuilt_)
 	{
 		imguiLayer_.BuildInitialDockLayout(
 			dockId,
 			ImVec2(hostSize.x, hostSize.y - titleHeight));
-		layoutBuilt = true;
+		layoutBuilt_ = true;
 	}
 
 	ImGui::SetCursorPos(ImVec2(0.0f, titleHeight));
