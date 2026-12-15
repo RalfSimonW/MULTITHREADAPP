@@ -36,6 +36,11 @@ project "RENDERER_STARTUP_FAILURE_TEST"
         "../imgui/backends",
     }
 
+    defines
+    {
+        "RENDERER_STARTUP_FAILURE_TESTS",
+    }
+
     filter "system:windows"
         systemversion "latest"
         links

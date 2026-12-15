@@ -195,11 +195,13 @@ void Renderer::Run(const RendererRunContext& context)
 		}
 	} wakeUiOnExit{ context.hwnd };
 
+#if defined(RENDERER_STARTUP_FAILURE_TESTS)
 	if (context.forceInitializationFailureForTest)
 	{
 		context.running.store(false, std::memory_order_release);
 		return;
 	}
+#endif
 
 	if (!d3d_.Initialize(context.hwnd) ||
 		!d3d_.CreateScenePipeline() ||
