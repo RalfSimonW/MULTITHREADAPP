@@ -25,6 +25,7 @@ struct RendererRunContext
 	std::atomic<bool>& interactiveResize;
 #if defined(RENDERER_STARTUP_FAILURE_TESTS)
 	bool forceInitializationFailureForTest = false;
+	std::atomic<bool>* rendererReadyForTest = nullptr;
 #endif
 };
 

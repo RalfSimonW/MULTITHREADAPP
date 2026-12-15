@@ -22,3 +22,4 @@ project "SHARED_STATE_TESTS"
     filter {}
 
     include "renderer_startup_failure_test.lua"
+    include "renderer_startup_success_test.lua"

@@ -234,6 +234,13 @@ void Renderer::Run(const RendererRunContext& context)
 					end - start).count());
 		};
 
+#if defined(RENDERER_STARTUP_FAILURE_TESTS)
+	if (context.rendererReadyForTest != nullptr)
+	{
+		context.rendererReadyForTest->store(true, std::memory_order_release);
+	}
+#endif
+
 	while (context.running.load(std::memory_order_acquire))
 	{
 #if RESIZE_DIAG_ENABLED
