@@ -1,4 +1,4 @@
-project "SHARED_STATE_TEST"
+project "SHARED_STATE_TESTS"
     kind "ConsoleApp"
     language "C++"
     cppdialect "C++20"
@@ -20,3 +20,5 @@ project "SHARED_STATE_TEST"
     filter "system:windows"
         systemversion "latest"
     filter {}
+
+    include "renderer_startup_failure_test.lua"

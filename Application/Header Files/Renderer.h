@@ -23,6 +23,7 @@ struct RendererRunContext
 	std::atomic<uint64_t>& mainResizeRequest;
 	std::atomic<bool>& forceMainResize;
 	std::atomic<bool>& interactiveResize;
+	bool forceInitializationFailureForTest = false;
 };
 
 class Renderer final

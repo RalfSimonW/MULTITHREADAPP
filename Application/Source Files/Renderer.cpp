@@ -105,6 +105,8 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 
 	ImGui::SameLine(0.0f, 0.0f);
 
+	// (111,20): warning C4566: character represented by universal-character-name '\u2750' cannot be represented in the current code page(1252)
+	// (111,28): warning C4566: character represented by universal-character-name '\u25A1' cannot be represented in the current code page(1252)
 	if (ImGui::Button(
 		IsZoomed(hwnd) ? "❐" : "□",
 		ImVec2(buttonWidth, titleHeight)))
@@ -192,6 +194,12 @@ void Renderer::Run(const RendererRunContext& context)
 			PostMessageW(hwnd, WM_NULL, 0, 0);
 		}
 	} wakeUiOnExit{ context.hwnd };
+
+	if (context.forceInitializationFailureForTest)
+	{
+		context.running.store(false, std::memory_order_release);
+		return;
+	}
 
 	if (!d3d_.Initialize(context.hwnd) ||
 		!d3d_.CreateScenePipeline() ||
