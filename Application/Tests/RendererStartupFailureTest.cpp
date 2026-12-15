@@ -124,6 +124,18 @@ int main()
         }
     }
 
+    const bool timedOut = !receivedWakeMessage;
+
+    if (timedOut)
+    {
+        // Prevent a failed test from joining a renderer that is still running.
+        running.store(false, std::memory_order_release);
+
+        // Wake any UI/message wait during cleanup. Do not count this as the
+        // renderer's wake message; timedOut remains true.
+        PostMessageW(window.Handle(), WM_NULL, 0, 0);
+    }
+
     const bool rendererStopped =
         !running.load(std::memory_order_acquire);
 
@@ -137,6 +149,7 @@ int main()
     window.Destroy();
 
     const bool passed =
+        !timedOut &&
         Check(rendererStopped, "renderer did not clear the running flag") &&
         Check(receivedWakeMessage, "UI thread did not receive WM_NULL");
 
