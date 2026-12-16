@@ -28,6 +28,8 @@ project "RENDERER_STARTUP_FAILURE_TEST"
        "../imgui/backends/imgui_impl_dx11.cpp",
     }
 
+    targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")
+
     includedirs
     {
         "../Header Files",

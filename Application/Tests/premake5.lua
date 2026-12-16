@@ -12,6 +12,8 @@ project "SHARED_STATE_TESTS"
         "../Header Files/SceneState.h",
     }
 
+    targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")
+
     includedirs
     {
         "../Header Files",
@@ -23,3 +25,4 @@ project "SHARED_STATE_TESTS"
 
     include "renderer_startup_failure_test.lua"
     include "renderer_startup_success_test.lua"
+    include "start_all_test.lua"
