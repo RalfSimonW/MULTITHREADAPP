@@ -280,12 +280,21 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
     }
 
     ImGui::TextUnformatted("Scene snapshot");
-    ImGui::Separator();
+    
+	ImGui::Separator();
 
     if (snapshot)
         ImGui::Text("Angle: %.3f", snapshot->angle);
     else
         ImGui::TextUnformatted("No snapshot");
+
+	ImGui::SeparatorText("Cursor test");
+
+	static char cursorTestText[256] = "Hover or type here";
+	ImGui::InputText(
+		"Text field",
+		cursorTestText,
+		IM_ARRAYSIZE(cursorTestText));
 
     ImGui::End();
 }
