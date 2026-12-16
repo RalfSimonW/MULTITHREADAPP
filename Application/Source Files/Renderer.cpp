@@ -2,6 +2,7 @@
 
 #include "SceneState.h"
 #include "InputQueue.h"
+#include "Window.h"
 
 #include "Diagnostics\ResizeDiag.h"
 #include "ResizeUtils.h"
@@ -326,6 +327,12 @@ void Renderer::Run(const RendererRunContext& context)
 		imguiLayer_.DrawInspectorWindow(snapshot.get());
 
 		imguiLayer_.EndFrame();
+
+		if (context.window != nullptr)
+		{
+			context.window->PublishRequestedCursor(
+				static_cast<int>(ImGui::GetMouseCursor()));
+		}
 
 #if RESIZE_DIAG_ENABLED
 		const auto imguiBuildEnd = std::chrono::steady_clock::now();

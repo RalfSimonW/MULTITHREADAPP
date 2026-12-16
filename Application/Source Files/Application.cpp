@@ -24,7 +24,8 @@ void Application::RunWorkers()
 	sceneResizeRequest_,
 	mainResizeRequest_,
 	forceMainResize_,
-	interactiveResize_
+	interactiveResize_,
+	&window_
 	};
 
 #if SINGLE_THREAD_RENDER_TEST

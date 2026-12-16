@@ -20,6 +20,9 @@ public:
 
     HWND Handle() const noexcept { return hwnd_; }
 
+    void PublishRequestedCursor(int cursor) noexcept;
+    int RequestedCursor() const noexcept;
+
 private:
     static LRESULT CALLBACK StaticWndProc(
         HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -50,4 +53,6 @@ private:
 
     std::atomic<bool>& interactiveResize_;
     std::atomic<bool>& forceMainResize_;
+
+    std::atomic<int> requestedCursor_{ 0 };
 };

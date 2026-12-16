@@ -2,6 +2,8 @@
 
 #include <windowsx.h>
 
+#include <imgui.h>
+
 #include "InputQueue.h"
 
 #include "Diagnostics/ResizeDiag.h"
@@ -63,6 +65,16 @@ void Window::Destroy()
 		UnregisterClassW(ClassName, instance_);
 		classRegistered_ = false;
 	}
+}
+
+void Window::PublishRequestedCursor(int cursor) noexcept
+{
+	requestedCursor_.store(cursor, std::memory_order_relaxed);
+}
+
+int Window::RequestedCursor() const noexcept
+{
+	return requestedCursor_.load(std::memory_order_relaxed);
 }
 
 void Window::Show(int showCommand)
@@ -305,6 +317,64 @@ LRESULT Window::HandleMessage(
 			suggested->bottom - suggested->top,
 			SWP_NOZORDER | SWP_NOACTIVATE);
 		return 0;
+	}
+
+	case WM_SETCURSOR:
+	{
+		// Only override the cursor over the client area.
+		if (LOWORD(lParam) == HTCLIENT)
+		{
+			LPCWSTR cursorId = MAKEINTRESOURCEW(32512); // Arrow
+
+			switch (static_cast<ImGuiMouseCursor>(RequestedCursor()))
+			{
+			case ImGuiMouseCursor_TextInput:
+				cursorId = MAKEINTRESOURCEW(32513); // I-beam
+				break;
+
+			case ImGuiMouseCursor_ResizeAll:
+				cursorId = MAKEINTRESOURCEW(32646);
+				break;
+
+			case ImGuiMouseCursor_ResizeEW:
+				cursorId = MAKEINTRESOURCEW(32644);
+				break;
+
+			case ImGuiMouseCursor_ResizeNS:
+				cursorId = MAKEINTRESOURCEW(32645);
+				break;
+
+			case ImGuiMouseCursor_ResizeNESW:
+				cursorId = MAKEINTRESOURCEW(32643);
+				break;
+
+			case ImGuiMouseCursor_ResizeNWSE:
+				cursorId = MAKEINTRESOURCEW(32642);
+				break;
+
+			case ImGuiMouseCursor_Hand:
+				cursorId = MAKEINTRESOURCEW(32649);
+				break;
+
+			case ImGuiMouseCursor_NotAllowed:
+				cursorId = MAKEINTRESOURCEW(32648);
+				break;
+
+			case ImGuiMouseCursor_None:
+				SetCursor(nullptr);
+				return TRUE;
+
+			case ImGuiMouseCursor_Arrow:
+			default:
+				cursorId = MAKEINTRESOURCEW(32512);
+				break;
+			}
+
+			SetCursor(LoadCursorW(nullptr, cursorId));
+			return TRUE;
+		}
+
+		break; // Let default window handling handle non-client areas.
 	}
 
 	case WM_MOUSEMOVE:

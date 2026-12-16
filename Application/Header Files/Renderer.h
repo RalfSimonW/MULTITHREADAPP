@@ -12,6 +12,7 @@
 struct SceneSnapshot;
 class InputQueue;
 class SceneState;
+class Window;
 
 struct RendererRunContext
 {
@@ -27,6 +28,7 @@ struct RendererRunContext
 	bool forceInitializationFailureForTest = false;
 	std::atomic<bool>* rendererReadyForTest = nullptr;
 #endif
+	Window* window = nullptr;
 };
 
 class Renderer final
