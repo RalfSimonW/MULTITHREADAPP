@@ -4,6 +4,7 @@
 #include "Window.h"
 
 #include <atomic>
+#include <cstdlib>
 #include <iostream>
 #include <thread>
 
@@ -145,7 +146,14 @@ int main()
         }
     }
 
-    const bool stopped = !running.load(std::memory_order_acquire);
+    const bool rendererExited =
+        WaitForSingleObject(renderThreadHandle, 5000) == WAIT_OBJECT_0;
+
+    if (!rendererExited)
+    {
+        std::cerr << "Renderer thread did not exit within five seconds\n";
+        std::quick_exit(EXIT_FAILURE);
+    }
 
     if (renderThread.joinable())
     {
@@ -157,12 +165,6 @@ int main()
     if (!initialized)
     {
         std::cerr << "Renderer did not initialize successfully\n";
-        return 1;
-    }
-
-    if (!stopped)
-    {
-        std::cerr << "Renderer did not stop\n";
         return 1;
     }
 
