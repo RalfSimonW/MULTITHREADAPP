@@ -2,6 +2,7 @@
 
 #include <array>
 #include <iostream>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -32,7 +33,7 @@ int wmain()
     directory.resize(separator + 1);
 
     const std::array<const wchar_t*, 3> testNames{
-        L"SHARED_STATE_TEST.exe",
+        L"SHARED_STATE_TESTS.exe",
         L"RENDERER_STARTUP_FAILURE_TEST.exe",
         L"RENDERER_STARTUP_SUCCESS_TEST.exe",
     };
@@ -40,37 +41,44 @@ int wmain()
     for (const wchar_t* testName : testNames)
     {
         const std::wstring testPath = directory + testName;
+        const std::filesystem::path testPathFs{ testPath };
+        const std::filesystem::path testDir = testPathFs.parent_path();
 
-        const DWORD attributes = GetFileAttributesW(testPath.c_str());
-        if (attributes == INVALID_FILE_ATTRIBUTES)
+        const DWORD dirAttributes = GetFileAttributesW(testDir.c_str());
+        if (dirAttributes == INVALID_FILE_ATTRIBUTES)
         {
-            std::wcerr << L"Test executable not found: " << testPath << L'\n';
+            const DWORD error = GetLastError(); // Call immediately
+            std::wcerr << L"Test executable not found: " << testPath
+                << L" (GetLastError=" << error << L")\n";
             return 1;
         }
-
-        const std::wstring command = L"\"" + testPath + L"\"";
-        std::vector<wchar_t> commandLine(command.begin(), command.end());
-        commandLine.push_back(L'\0');
 
         STARTUPINFOW startupInfo{};
         startupInfo.cb = sizeof(startupInfo);
 
         PROCESS_INFORMATION processInfo{};
 
-        if (!CreateProcessW(
-            testPath.c_str(),
-            commandLine.data(),
-            nullptr,
-            nullptr,
-            FALSE,
-            0,
-            nullptr,
-            directory.c_str(),
-            &startupInfo,
-            &processInfo))
+        const DWORD exeAttrs = GetFileAttributesW(testPath.c_str());
+        if (exeAttrs == INVALID_FILE_ATTRIBUTES)
         {
-            std::wcerr << L"Could not start " << testPath
-                << L" (error " << GetLastError() << L")\n";
+            const DWORD error = GetLastError();
+            std::wcerr << L"Executable missing: " << testPath
+                << L" (error " << error << L")\n";
+            return 1;
+        }
+
+        std::wstring commandLine = L"\"" + testPath + L"\"";
+        commandLine += L" "; // append any test arguments here
+
+        if (!CreateProcessW(
+            nullptr,
+            commandLine.data(),
+            nullptr, nullptr, FALSE, 0, nullptr,
+            directory.c_str(), &startupInfo, &processInfo))
+        {
+            const DWORD error = GetLastError();
+            std::wcerr << L"Could not start command: " << commandLine
+                << L" (error " << error << L")\n";
             return 1;
         }
 
@@ -90,7 +98,7 @@ int wmain()
             return 1;
         }
 
-        std::wcout << testName << L" passed.\n";
+        //std::wcout << testName << L" passed.\n";
     }
 
     std::wcout << L"All tests passed.\n";
