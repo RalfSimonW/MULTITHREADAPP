@@ -12,7 +12,7 @@ project "START_ALL_TEST"
 
     dependson
     {
-        "SHARED_STATE_TEST",
+        "SHARED_STATE_TESTS",
         "RENDERER_STARTUP_FAILURE_TEST",
         "RENDERER_STARTUP_SUCCESS_TEST",
     }
