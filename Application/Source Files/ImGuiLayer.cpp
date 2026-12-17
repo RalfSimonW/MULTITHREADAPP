@@ -52,6 +52,17 @@ bool ImGuiLayer::Initialize(
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 	io.IniFilename = "imgui.ini";
 
+	ImFont* openSans = io.Fonts->AddFontFromFileTTF(
+		"Fonts/opensans/OpenSans-SemiBold.ttf",
+		24.18f
+	);
+
+	if (openSans == nullptr)
+	{
+		// Log the failure: the path is relative to the process working directory.
+		return false;
+	}
+
     ImGui::StyleColorsDark();
 
     ImGuiStyle& style = ImGui::GetStyle();
