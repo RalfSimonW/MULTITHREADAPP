@@ -13,6 +13,8 @@
 
 #include <cmath>
 #include <deque>
+#include <mutex>
+#include <string>
 
 #include <windowsx.h>
 
@@ -288,6 +290,50 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
     else
         ImGui::TextUnformatted("No snapshot");
 
+	ImGui::Separator();
+
+	ImGui::TextUnformatted("Selected object");
+
+	const SceneObjectSnapshot* selectedObject = nullptr;
+
+	if (snapshot != nullptr && selectedObjectId_ != 0)
+	{
+		for (const SceneObjectSnapshot& object : snapshot->objects)
+		{
+			if (object.id == selectedObjectId_)
+			{
+				selectedObject = &object;
+				break;
+			}
+		}
+	}
+
+	if (selectedObject == nullptr)
+	{
+		ImGui::TextUnformatted("Select an object in Scene Hierarchy.");
+	}
+	else
+	{
+		ImGui::Text("Name: %s", selectedObject->name.c_str());
+		ImGui::Text("ID: %llu",
+			static_cast<unsigned long long>(selectedObject->id));
+
+		ImGui::Text("Position: %.2f, %.2f, %.2f",
+			selectedObject->position[0],
+			selectedObject->position[1],
+			selectedObject->position[2]);
+
+		ImGui::Text("Rotation: %.2f, %.2f, %.2f",
+			selectedObject->rotation[0],
+			selectedObject->rotation[1],
+			selectedObject->rotation[2]);
+
+		ImGui::Text("Scale: %.2f, %.2f, %.2f",
+			selectedObject->scale[0],
+			selectedObject->scale[1],
+			selectedObject->scale[2]);
+	}
+
 	ImGui::SeparatorText("Cursor test");
 
 	static char cursorTestText[256] = "Hover or type here";
@@ -359,6 +405,37 @@ void ImGuiLayer::DrawSceneWindow(
 		else
 		{
 			ImGui::TextUnformatted("Scene texture not ready");
+		}
+	}
+
+	ImGui::End();
+}
+
+void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot)
+{
+	if (!ImGui::Begin("Scene Hierarchy"))
+	{
+		ImGui::End();
+		return;
+	}
+
+	if (snapshot == nullptr || snapshot->objects.empty())
+	{
+		ImGui::TextUnformatted("No objects");
+	}
+	else
+	{
+		for (const SceneObjectSnapshot& object : snapshot->objects)
+		{
+			const std::string label =
+				object.name + "##" + std::to_string(object.id);
+
+			if (ImGui::Selectable(
+				label.c_str(),
+				selectedObjectId_ == object.id))
+			{
+				selectedObjectId_ = object.id;
+			}
 		}
 	}
 
