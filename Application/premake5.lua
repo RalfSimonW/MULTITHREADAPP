@@ -5,7 +5,9 @@ project "Application"
 	staticruntime "On" -- /MT
 	optimize "Speed"
 	floatingpoint "Fast"
-	characterset ("MBCS")
+	--characterset ("MBCS")
+	characterset "Unicode"
+	buildoptions { "/utf-8" }
 	shadermodel ("4.0")
 
 	targetdir ("%{wks.location}/bin/" .. outputdir .. "/%{prj.name}")

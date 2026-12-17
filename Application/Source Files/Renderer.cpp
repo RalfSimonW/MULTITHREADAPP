@@ -110,8 +110,10 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 
 	// (111,20): warning C4566: character represented by universal-character-name '\u2750' cannot be represented in the current code page(1252)
 	// (111,28): warning C4566: character represented by universal-character-name '\u25A1' cannot be represented in the current code page(1252)
+	static constexpr char kRestoreIcon[] = "\xE2\x9D\x90";   // U+2750: ❐
+	static constexpr char kMaximizeIcon[] = "\xE2\x96\xA1";  // U+25A1: □	
 	if (ImGui::Button(
-		IsZoomed(hwnd) ? "❐" : "□",
+		IsZoomed(hwnd) ? kRestoreIcon : kMaximizeIcon,
 		ImVec2(buttonWidth, titleHeight)))
 	{
 		PostMessageW(
