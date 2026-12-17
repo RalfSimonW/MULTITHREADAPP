@@ -50,7 +50,7 @@ bool ImGuiLayer::Initialize(
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
-    io.IniFilename = nullptr;
+	io.IniFilename = "imgui.ini";
 
     ImGui::StyleColorsDark();
 

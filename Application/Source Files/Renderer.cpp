@@ -9,6 +9,8 @@
 
 #include <windows.h>
 
+#include "imgui_internal.h"
+
 #include <cassert>
 #include <chrono>
 #include <thread>
@@ -128,9 +130,13 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 
 	if (!layoutBuilt_)
 	{
-		imguiLayer_.BuildInitialDockLayout(
-			dockId,
-			ImVec2(hostSize.x, hostSize.y - titleHeight));
+		if (ImGui::DockBuilderGetNode(dockId) == nullptr)
+		{
+			imguiLayer_.BuildInitialDockLayout(
+				dockId,
+				ImVec2(hostSize.x, hostSize.y - titleHeight));
+		}
+
 		layoutBuilt_ = true;
 	}
 
