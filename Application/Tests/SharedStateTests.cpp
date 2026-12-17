@@ -81,12 +81,31 @@ void TestSceneState()
 
     auto next = std::make_shared<SceneSnapshot>();
     next->angle = 1.25f;
+    next->objects.push_back({
+        42,
+        "Test object",
+        { 1.0f, 2.0f, 3.0f }, // Position
+        { 4.0f, 5.0f, 6.0f }, // Rotation
+        { 1.0f, 1.0f, 1.0f }  // Scale
+        });
 
     state.Publish(next);
 
     const auto loaded = state.Load();
     CHECK(loaded != nullptr);
     CHECK(loaded->angle == 1.25f);
+    CHECK(loaded->objects.size() == 1);
+
+    if (loaded->objects.size() == 1)
+    {
+        const auto& object = loaded->objects[0];
+
+        CHECK(object.id == 42);
+        CHECK(object.name == "Test object");
+        CHECK((object.position == std::array<float, 3>{ 1.0f, 2.0f, 3.0f }));
+        CHECK((object.rotation == std::array<float, 3>{ 4.0f, 5.0f, 6.0f }));
+        CHECK((object.scale == std::array<float, 3>{ 1.0f, 1.0f, 1.0f }));
+    }
 
     // The state should now return the snapshot that was published.
     CHECK(loaded == next);

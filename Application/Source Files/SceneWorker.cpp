@@ -25,8 +25,15 @@ void SceneWorker::Run()
         auto next = std::make_shared<SceneSnapshot>();
         next->angle = angle;
 
-        sceneState_.Publish(
-            std::const_pointer_cast<const SceneSnapshot>(next));
+        next->objects.push_back({
+            1,                          // Stable ID
+            "Rotating object",
+            { 0.0f, 0.0f, 0.0f },      // Position
+            { 0.0f, angle, 0.0f },     // Rotation
+            { 1.0f, 1.0f, 1.0f }       // Scale
+            });
+
+        sceneState_.Publish(next);
 
         std::this_thread::sleep_for(
             std::chrono::milliseconds(16));
