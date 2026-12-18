@@ -29,6 +29,12 @@ project "Application"
 		"Tests/**",
 	}
 
+	postbuildcommands
+	{
+		'{MKDIR} "%{cfg.targetdir}/Fonts/opensans"',
+		'{COPY} "Fonts/opensans/OpenSans-SemiBold.ttf" "%{cfg.targetdir}/Fonts/opensans"',
+	}
+
 	-- Additional include directories (take them all)
 	includedirs
 	{

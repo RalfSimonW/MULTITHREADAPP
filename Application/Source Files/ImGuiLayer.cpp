@@ -18,6 +18,22 @@
 
 #include <windowsx.h>
 
+#include <filesystem>
+#include <cassert>
+
+namespace
+{
+	std::filesystem::path GetExecutableDirectory()
+	{
+		wchar_t buffer[MAX_PATH]{};
+		const DWORD length = GetModuleFileNameW(
+			nullptr, buffer, static_cast<DWORD>(std::size(buffer)));
+
+		assert(length > 0 && length < std::size(buffer));
+		return std::filesystem::path(buffer).parent_path();
+	}
+}
+
 namespace
 {
     void LogImGuiError(const char* text)
@@ -52,10 +68,19 @@ bool ImGuiLayer::Initialize(
     io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 	io.IniFilename = "imgui.ini";
 
+	const auto fontPath =
+		GetExecutableDirectory() /
+		L"Fonts" / L"opensans" / L"OpenSans-SemiBold.ttf";
+
+	assert(std::filesystem::exists(fontPath));
+
+	const std::string fontPathForImGui = fontPath.string();
 	ImFont* openSans = io.Fonts->AddFontFromFileTTF(
-		"Fonts/opensans/OpenSans-SemiBold.ttf",
+		fontPathForImGui.c_str(),
 		24.18f
 	);
+
+	assert(openSans != nullptr);
 
 	if (openSans == nullptr)
 	{
