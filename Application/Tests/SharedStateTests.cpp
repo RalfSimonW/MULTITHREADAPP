@@ -1,4 +1,5 @@
 #include "InputQueue.h"
+#include "SceneCommandQueue.h"
 #include "SceneState.h"
 
 #include <cstdlib>
@@ -6,6 +7,7 @@
 #include <memory>
 
 #include <atomic>
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <mutex>
@@ -274,6 +276,70 @@ void TestSceneStateConcurrentPublishAndLoad()
     CHECK(finalSnapshot->angle == static_cast<float>(publishCount - 1));
 }
 
+namespace
+{
+    SceneCommand MakeTransformCommand(
+        std::uint64_t objectId,
+        float positionX)
+    {
+        SceneCommand command{};
+        command.type = SceneCommand::Type::SetTransform;
+        command.objectId = objectId;
+        command.position = { positionX, 2.0f, 3.0f };
+        command.rotation = { 0.0f, 0.0f, 0.0f };
+        command.scale = { 1.0f, 1.0f, 1.0f };
+        return command;
+    }
+
+    void TestSceneCommandQueueStartsEmpty()
+    {
+        SceneCommandQueue queue;
+
+        const auto commands = queue.TakeAll();
+
+        assert(commands.empty());
+    }
+
+    void TestSceneCommandQueuePreservesOrder()
+    {
+        SceneCommandQueue queue;
+
+        queue.Push(MakeTransformCommand(10, 1.0f));
+        queue.Push(MakeTransformCommand(20, 4.0f));
+        queue.Push(MakeTransformCommand(30, 7.0f));
+
+        const auto commands = queue.TakeAll();
+
+        assert(commands.size() == 3);
+        assert(commands[0].objectId == 10);
+        assert(commands[1].objectId == 20);
+        assert(commands[2].objectId == 30);
+        assert(commands[0].position[0] == 1.0f);
+        assert(commands[1].position[0] == 4.0f);
+        assert(commands[2].position[0] == 7.0f);
+    }
+
+    void TestSceneCommandQueueTakeAllDrainsQueue()
+    {
+        SceneCommandQueue queue;
+        queue.Push(MakeTransformCommand(42, 5.0f));
+
+        const auto firstBatch = queue.TakeAll();
+        const auto secondBatch = queue.TakeAll();
+
+        assert(firstBatch.size() == 1);
+        assert(firstBatch[0].objectId == 42);
+        assert(secondBatch.empty());
+    }
+}
+
+void RunSceneCommandQueueTests()
+{
+    TestSceneCommandQueueStartsEmpty();
+    TestSceneCommandQueuePreservesOrder();
+    TestSceneCommandQueueTakeAllDrainsQueue();
+}
+
 // Entry point for the shared-state tests
 int main()
 {
@@ -282,6 +348,8 @@ int main()
 
     TestInputQueueConcurrentProducersAndConsumers();
 	TestSceneStateConcurrentPublishAndLoad();
+
+	RunSceneCommandQueueTests();
 
     std::cout << "Shared-state tests passed.\n";
     return 0;

@@ -38,7 +38,7 @@ project "RENDERER_STARTUP_SUCCESS_TEST"
     includedirs
     {
         "../Header Files",
-        -- Add the same ImGui and backend include paths as the application.
+        -- ImGui and backend include paths as the application
         "../imgui",
         "../imgui/backends",
     }

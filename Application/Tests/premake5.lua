@@ -8,8 +8,11 @@ project "SHARED_STATE_TESTS"
         "SharedStateTests.cpp",
         "../Source Files/InputQueue.cpp",
         "../Source Files/SceneState.cpp",
+        "../Source Files/SceneCommandQueue.cpp",
         "../Header Files/InputQueue.h",
         "../Header Files/SceneState.h",
+        "../Header Files/SceneCommand.h",
+        "../Header Files/SceneCommandQueue.h",
     }
 
     targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")
