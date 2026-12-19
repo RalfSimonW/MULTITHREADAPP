@@ -299,7 +299,7 @@ namespace
 
         const auto commands = queue.TakeAll();
 
-        assert(commands.empty());
+        CHECK(commands.empty());
     }
 
     void TestSceneCommandQueuePreservesOrder()
@@ -312,13 +312,13 @@ namespace
 
         const auto commands = queue.TakeAll();
 
-        assert(commands.size() == 3);
-        assert(commands[0].objectId == 10);
-        assert(commands[1].objectId == 20);
-        assert(commands[2].objectId == 30);
-        assert(commands[0].position[0] == 1.0f);
-        assert(commands[1].position[0] == 4.0f);
-        assert(commands[2].position[0] == 7.0f);
+        CHECK(commands.size() == 3);
+        CHECK(commands[0].objectId == 10);
+        CHECK(commands[1].objectId == 20);
+        CHECK(commands[2].objectId == 30);
+        CHECK(commands[0].position[0] == 1.0f);
+        CHECK(commands[1].position[0] == 4.0f);
+        CHECK(commands[2].position[0] == 7.0f);
     }
 
     void TestSceneCommandQueueTakeAllDrainsQueue()
@@ -329,9 +329,9 @@ namespace
         const auto firstBatch = queue.TakeAll();
         const auto secondBatch = queue.TakeAll();
 
-        assert(firstBatch.size() == 1);
-        assert(firstBatch[0].objectId == 42);
-        assert(secondBatch.empty());
+        CHECK(firstBatch.size() == 1);
+        CHECK(firstBatch[0].objectId == 42);
+        CHECK(secondBatch.empty());
     }
 }
 
@@ -363,16 +363,16 @@ void TestSceneCommandAppliesTransform()
     SceneWorker worker(dummyState, dummyRunning, dummyQueue);
     worker.ApplySceneCommands(objects, commands);
 
-    assert(objects.size() == 1);
-    assert(objects[0].position[0] == 1.0f);
-    assert(objects[0].position[1] == 2.0f);
-    assert(objects[0].position[2] == 3.0f);
-    assert(objects[0].rotation[0] == 4.0f);
-    assert(objects[0].rotation[1] == 5.0f);
-    assert(objects[0].rotation[2] == 6.0f);
-    assert(objects[0].scale[0] == 2.0f);
-    assert(objects[0].scale[1] == 3.0f);
-    assert(objects[0].scale[2] == 4.0f);
+    CHECK(objects.size() == 1);
+    CHECK(objects[0].position[0] == 1.0f);
+    CHECK(objects[0].position[1] == 2.0f);
+    CHECK(objects[0].position[2] == 3.0f);
+    CHECK(objects[0].rotation[0] == 4.0f);
+    CHECK(objects[0].rotation[1] == 5.0f);
+    CHECK(objects[0].rotation[2] == 6.0f);
+    CHECK(objects[0].scale[0] == 2.0f);
+    CHECK(objects[0].scale[1] == 3.0f);
+    CHECK(objects[0].scale[2] == 4.0f);
 }
 
 // Test that a SceneCommandQueue can be used to update a SceneObjectSnapshot via a SceneWorker

@@ -1,6 +1,7 @@
 #include "InputQueue.h"
 #include "Renderer.h"
 #include "SceneState.h"
+#include "SceneCommandQueue.h"
 #include "Window.h"
 
 #include <atomic>
@@ -32,6 +33,7 @@ int main()
 
     InputQueue inputQueue;
     SceneState sceneState;
+    SceneCommandQueue sceneCommandQueue;
 
     // Window must be created on this thread: this is the test's UI thread.
     Window window(
@@ -62,7 +64,7 @@ int main()
         true, // forceInitializationFailureForTest
 		nullptr, // rendererReadyForTest
         nullptr, // Window* window (optional, can be set if needed)
-		*(new SceneCommandQueue()) // sceneCommandQueue
+		sceneCommandQueue
     };
 
     std::thread renderThread(&Renderer::Run, &renderer, context);
