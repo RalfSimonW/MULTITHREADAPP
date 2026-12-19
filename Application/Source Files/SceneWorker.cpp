@@ -31,19 +31,12 @@ void SceneWorker::Run()
         if (angle > 6.2831853f)
             angle -= 6.2831853f;
 
-        auto next = std::make_shared<SceneSnapshot>();
-        next->angle = angle;
-
-        next->objects.push_back({
-            1,                          // Stable ID
-            "Rotating object",
-            { 0.0f, 0.0f, 0.0f },      // Position
-            { 0.0f, angle, 0.0f },     // Rotation
-            { 1.0f, 1.0f, 1.0f }       // Scale
-            });
-
         const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
         ApplySceneCommands(objects_, commands);
+
+        auto next = std::make_shared<SceneSnapshot>();
+        next->angle = angle;
+        next->objects = objects_;
 
         sceneState_.Publish(next);
 
