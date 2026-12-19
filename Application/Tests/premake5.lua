@@ -9,10 +9,13 @@ project "SHARED_STATE_TESTS"
         "../Source Files/InputQueue.cpp",
         "../Source Files/SceneState.cpp",
         "../Source Files/SceneCommandQueue.cpp",
+        "../Source Files/SceneWorker.cpp",
         "../Header Files/InputQueue.h",
         "../Header Files/SceneState.h",
         "../Header Files/SceneCommand.h",
         "../Header Files/SceneCommandQueue.h",
+        "../Header Files/SceneWorker.h",
+        "../Header Files/SceneSnapshot.h",
     }
 
     targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")

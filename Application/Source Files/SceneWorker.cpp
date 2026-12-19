@@ -12,6 +12,13 @@ SceneWorker::SceneWorker(
     running_(running),
     commandQueue_(commandQueue)
 {
+    objects_.push_back(SceneObjectSnapshot{
+    1,
+    "Rotating object",
+    { 0.0f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 1.0f, 1.0f, 1.0f }
+        });
 }
 
 void SceneWorker::Run()
@@ -35,9 +42,32 @@ void SceneWorker::Run()
             { 1.0f, 1.0f, 1.0f }       // Scale
             });
 
+        const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
+        ApplySceneCommands(objects_, commands);
+
         sceneState_.Publish(next);
 
         std::this_thread::sleep_for(
             std::chrono::milliseconds(16));
+    }
+}
+
+void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, const std::vector<SceneCommand>& commands)
+{
+    for (const SceneCommand& command : commands)
+    {
+        if (command.type != SceneCommand::Type::SetTransform)
+            continue;
+
+        for (SceneObjectSnapshot& object : objects)
+        {
+            if (object.id != command.objectId)
+                continue;
+
+            object.position = command.position;
+            object.rotation = command.rotation;
+            object.scale = command.scale;
+            break;
+        }
     }
 }

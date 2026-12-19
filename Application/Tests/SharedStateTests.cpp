@@ -1,6 +1,8 @@
 #include "InputQueue.h"
+#include "SceneCommand.h"
 #include "SceneCommandQueue.h"
 #include "SceneState.h"
+#include "SceneWorker.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -332,6 +334,47 @@ namespace
         assert(secondBatch.empty());
     }
 }
+
+// Test that applying a SceneCommand to a SceneObjectSnapshot updates the transform correctly
+void TestSceneCommandAppliesTransform()
+{
+    SceneObjectSnapshot object{};
+    object.id = 7;
+    object.name = "Test object";
+    object.position = { 0.0f, 0.0f, 0.0f };
+    object.rotation = { 0.0f, 0.0f, 0.0f };
+    object.scale = { 1.0f, 1.0f, 1.0f };
+
+    SceneCommand command{};
+    command.type = SceneCommand::Type::SetTransform;
+    command.objectId = 7;
+    command.position = { 1.0f, 2.0f, 3.0f };
+    command.rotation = { 4.0f, 5.0f, 6.0f };
+    command.scale = { 2.0f, 3.0f, 4.0f };
+
+    std::vector<SceneObjectSnapshot> objects{ object };
+    std::vector<SceneCommand> commands{ command };
+
+    // Create dummy objects to satisfy reference requirements
+    SceneState dummyState;
+    std::atomic<bool> dummyRunning{ false };
+    SceneCommandQueue dummyQueue;
+
+    SceneWorker worker(dummyState, dummyRunning, dummyQueue);
+    worker.ApplySceneCommands(objects, commands);
+
+    assert(objects.size() == 1);
+    assert(objects[0].position[0] == 1.0f);
+    assert(objects[0].position[1] == 2.0f);
+    assert(objects[0].position[2] == 3.0f);
+    assert(objects[0].rotation[0] == 4.0f);
+    assert(objects[0].rotation[1] == 5.0f);
+    assert(objects[0].rotation[2] == 6.0f);
+    assert(objects[0].scale[0] == 2.0f);
+    assert(objects[0].scale[1] == 3.0f);
+    assert(objects[0].scale[2] == 4.0f);
+}
+
 
 void RunSceneCommandQueueTests()
 {
