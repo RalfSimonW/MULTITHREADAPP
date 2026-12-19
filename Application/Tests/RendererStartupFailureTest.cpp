@@ -59,7 +59,10 @@ int main()
         mainResizeRequest,
         forceMainResize,
         interactiveResize,
-        true // forceInitializationFailureForTest
+        true, // forceInitializationFailureForTest
+		nullptr, // rendererReadyForTest
+        nullptr, // Window* window (optional, can be set if needed)
+		*(new SceneCommandQueue()) // sceneCommandQueue
     };
 
     std::thread renderThread(&Renderer::Run, &renderer, context);

@@ -106,9 +106,9 @@ void TestSceneState()
 
         CHECK(object.id == 42);
         CHECK(object.name == "Test object");
-        CHECK((object.position == std::array<float, 3>{ 1.0f, 2.0f, 3.0f }));
-        CHECK((object.rotation == std::array<float, 3>{ 4.0f, 5.0f, 6.0f }));
-        CHECK((object.scale == std::array<float, 3>{ 1.0f, 1.0f, 1.0f }));
+        CHECK((object.position == (std::array<float, 3>{ { 1.0f, 2.0f, 3.0f } })));
+        CHECK((object.rotation == (std::array<float, 3>{ { 4.0f, 5.0f, 6.0f } })));
+        CHECK((object.scale == (std::array<float, 3>{ { 1.0f, 1.0f, 1.0f } })));
     }
 
     // The state should now return the snapshot that was published.
@@ -375,12 +375,49 @@ void TestSceneCommandAppliesTransform()
     assert(objects[0].scale[2] == 4.0f);
 }
 
+// Test that a SceneCommandQueue can be used to update a SceneObjectSnapshot via a SceneWorker
+void TestSceneCommandQueueUpdatesObjectTransform()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot object{};
+    object.id = 42;
+    object.name = "Test object";
+    object.position = { 0.0f, 0.0f, 0.0f };
+    object.rotation = { 0.0f, 0.0f, 0.0f };
+    object.scale = { 1.0f, 1.0f, 1.0f };
+
+    SceneCommand command{};
+    command.type = SceneCommand::Type::SetTransform;
+    command.objectId = 42;
+    command.position = { 1.0f, 2.0f, 3.0f };
+    command.rotation = { 4.0f, 5.0f, 6.0f };
+    command.scale = { 2.0f, 3.0f, 4.0f };
+
+    commandQueue.Push(command);
+
+    const std::vector<SceneCommand> commands = commandQueue.TakeAll();
+    CHECK(commands.size() == 1);
+    CHECK(commandQueue.TakeAll().empty());
+
+    std::vector<SceneObjectSnapshot> objects{ object };
+    worker.ApplySceneCommands(objects, commands);
+
+    CHECK(objects.size() == 1);
+    CHECK((objects[0].position == (std::array<float, 3>{ { 1.0f, 2.0f, 3.0f } })));
+    CHECK((objects[0].rotation == (std::array<float, 3>{ { 4.0f, 5.0f, 6.0f } })));
+    CHECK((objects[0].scale == (std::array<float, 3>{ { 2.0f, 3.0f, 4.0f } })));
+}
 
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
     TestSceneCommandQueuePreservesOrder();
     TestSceneCommandQueueTakeAllDrainsQueue();
+	TestSceneCommandQueueUpdatesObjectTransform();
 }
 
 // Entry point for the shared-state tests

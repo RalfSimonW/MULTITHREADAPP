@@ -35,7 +35,9 @@ int main()
 
     Renderer renderer;
 
-    RendererRunContext context{
+    SceneCommandQueue sceneCommandQueue;
+
+    RendererRunContext context(
         window.Handle(),
         running,
         sceneState,
@@ -44,9 +46,13 @@ int main()
         mainResizeRequest,
         forceMainResize,
         interactiveResize,
+#if defined(RENDERER_STARTUP_FAILURE_TESTS)
         false,          // Do not force initialization failure.
-        &rendererReady  // Renderer sets this after D3D and ImGui initialize.
-    };
+        &rendererReady, // Renderer sets this after D3D and ImGui initialize.
+#endif
+        nullptr,        // Window* window (optional, can be set if needed)
+        sceneCommandQueue
+    );
 
     std::thread renderThread(&Renderer::Run, &renderer, context);
     HANDLE renderThreadHandle = renderThread.native_handle();
