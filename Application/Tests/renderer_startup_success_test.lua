@@ -35,8 +35,6 @@ project "RENDERER_STARTUP_SUCCESS_TEST"
 
     targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")
 
-    debugdir "%{cfg.targetdir}"
-
     postbuildcommands
     {
         '{MKDIR} "%{cfg.targetdir}/Fonts/opensans"',

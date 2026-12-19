@@ -6,9 +6,11 @@
 
 SceneWorker::SceneWorker(
     SceneState& sceneState,
-    const std::atomic<bool>& running)
+    const std::atomic<bool>& running,
+    SceneCommandQueue& commandQueue)
     : sceneState_(sceneState),
-    running_(running)
+    running_(running),
+    commandQueue_(commandQueue)
 {
 }
 

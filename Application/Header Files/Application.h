@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include "InputQueue.h"
+#include "SceneCommandQueue.h"
 #include "SceneState.h"
 #include "SceneWorker.h"
 #include <Renderer.h>
@@ -42,7 +43,8 @@ private:
 	std::thread renderThread_;
 
 	SceneState sceneState_;
-	SceneWorker sceneWorker_{ sceneState_, running_ };
+	SceneCommandQueue sceneCommandQueue_;
+	SceneWorker sceneWorker_{ sceneState_, running_, sceneCommandQueue_ };
 
 	Renderer renderer_;
 };
