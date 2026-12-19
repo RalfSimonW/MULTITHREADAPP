@@ -1,6 +1,7 @@
 #pragma once
 #include "D3DResources.h"
 #include "ImGuiLayer.h"
+#include "SceneCommandQueue.h"
 
 #include <atomic>
 #include <chrono>
@@ -29,6 +30,7 @@ struct RendererRunContext
 	std::atomic<bool>* rendererReadyForTest = nullptr;
 #endif
 	Window* window = nullptr;
+	SceneCommandQueue& sceneCommandQueue;
 };
 
 class Renderer final
@@ -45,7 +47,8 @@ private:
 	void DrawMainImGui(
 		HWND hwnd,
 		std::atomic<uint64_t>& sceneResizeRequest,
-		const std::shared_ptr<const SceneSnapshot>& snapshot);
+		const std::shared_ptr<const SceneSnapshot>& snapshot,
+		SceneCommandQueue& sceneCommandQueue);
 
 	void AssertRenderThread() const;
 

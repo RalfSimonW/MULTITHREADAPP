@@ -11,6 +11,7 @@ struct ImGuiContext;
 struct SceneSnapshot;
 struct ID3D11ShaderResourceView;
 class InputQueue;
+class SceneCommandQueue;
 
 class ImGuiLayer final
 {
@@ -33,7 +34,8 @@ public:
 
     void BuildInitialDockLayout(ImGuiID dockId, const ImVec2& dockSize);
 
-    void DrawInspectorWindow(const SceneSnapshot* snapshot);
+    void DrawInspectorWindow(const SceneSnapshot* snapshot,
+        SceneCommandQueue& sceneCommandQueue);
 
     void DrawSceneWindow(
         ID3D11ShaderResourceView* sceneSrv,

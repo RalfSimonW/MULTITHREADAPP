@@ -57,7 +57,8 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 // -----------------------------------------------------------------------------
 // Dockspace and UI
 // -----------------------------------------------------------------------------
-void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeRequest, const std::shared_ptr<const SceneSnapshot>& snapshot)
+void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeRequest,
+	const std::shared_ptr<const SceneSnapshot>& snapshot, SceneCommandQueue& sceneCommandQueue)
 {
 	ImGuiViewport* viewport = ImGui::GetMainViewport();
 
@@ -111,7 +112,7 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 	// (111,20): warning C4566: character represented by universal-character-name '\u2750' cannot be represented in the current code page(1252)
 	// (111,28): warning C4566: character represented by universal-character-name '\u25A1' cannot be represented in the current code page(1252)
 	static constexpr char kRestoreIcon[] = "\xE2\x9D\x90";   // U+2750: ❐
-	static constexpr char kMaximizeIcon[] = "\xE2\x96\xA1";  // U+25A1: □	
+	static constexpr char kMaximizeIcon[] = "\xE2\x96\xA1";  // U+25A1: □
 	if (ImGui::Button(
 		IsZoomed(hwnd) ? kRestoreIcon : kMaximizeIcon,
 		ImVec2(buttonWidth, titleHeight)))
@@ -125,7 +126,7 @@ void Renderer::DrawMainImGui(HWND hwnd, std::atomic<uint64_t>& sceneResizeReques
 
 	ImGui::SameLine(0.0f, 0.0f);
 
-	if (ImGui::Button("×", ImVec2(buttonWidth, titleHeight)))
+	if (ImGui::Button("X", ImVec2(buttonWidth, titleHeight)))
 		PostMessageW(hwnd, WM_CLOSE, 0, 0);
 
 	const ImGuiID dockId = ImGui::GetID("MainDockspace");
@@ -331,10 +332,10 @@ void Renderer::Run(const RendererRunContext& context)
 
 		imguiLayer_.BeginFrame();
 
-		DrawMainImGui( context.hwnd, context.sceneResizeRequest, snapshot);
+		DrawMainImGui( context.hwnd, context.sceneResizeRequest, snapshot, context.sceneCommandQueue);
 
 		imguiLayer_.DrawSceneHierarchyWindow(snapshot.get());
-		imguiLayer_.DrawInspectorWindow(snapshot.get());
+		imguiLayer_.DrawInspectorWindow(snapshot.get(), context.sceneCommandQueue);
 
 		imguiLayer_.EndFrame();
 

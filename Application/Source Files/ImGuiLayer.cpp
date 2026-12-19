@@ -309,7 +309,7 @@ void ImGuiLayer::BuildInitialDockLayout(ImGuiID dockId, const ImVec2& dockSize)
 	ImGui::DockBuilderFinish(dockId);
 }
 
-void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot)
+void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommandQueue& sceneCommandQueue)
 {
     if (!ImGui::Begin("Inspector"))
     {
