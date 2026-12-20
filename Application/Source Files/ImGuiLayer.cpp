@@ -373,14 +373,11 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 
 		if (transformChanged)
 		{
-			SceneCommand command{};
-			command.type = SceneCommand::Type::SetTransform;
-			command.objectId = selectedObject->id;
-			command.position = position;
-			command.rotation = rotation;
-			command.scale = scale;
-
-			sceneCommandQueue.Push(command);
+			sceneCommandQueue.Push(MakeSetTransformCommand(
+				selectedObject->id,
+				position,
+				rotation,
+				scale));
 		}
 
 	}

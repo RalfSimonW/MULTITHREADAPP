@@ -345,15 +345,12 @@ void TestSceneCommandAppliesTransform()
     object.rotation = { 0.0f, 0.0f, 0.0f };
     object.scale = { 1.0f, 1.0f, 1.0f };
 
-    SceneCommand command{};
-    command.type = SceneCommand::Type::SetTransform;
-    command.objectId = 7;
-    command.position = { 1.0f, 2.0f, 3.0f };
-    command.rotation = { 4.0f, 5.0f, 6.0f };
-    command.scale = { 2.0f, 3.0f, 4.0f };
-
     std::vector<SceneObjectSnapshot> objects{ object };
-    std::vector<SceneCommand> commands{ command };
+    std::vector<SceneCommand> commands{ MakeSetTransformCommand(
+        7,
+        { 1.0f, 2.0f, 3.0f },
+        { 4.0f, 5.0f, 6.0f },
+        { 2.0f, 3.0f, 4.0f })};
 
     // Create dummy objects to satisfy reference requirements
     SceneState dummyState;
