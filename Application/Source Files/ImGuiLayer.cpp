@@ -1,5 +1,6 @@
 #include "ImGuiLayer.h"
 
+#include "SceneCommandQueue.h"
 #include "SceneState.h"
 #include <InputQueue.h>
 
@@ -11,6 +12,7 @@
 #include "backends/imgui_impl_dx11.h"
 #include "backends/imgui_impl_win32.h"
 
+#include <array>
 #include <cmath>
 #include <deque>
 #include <mutex>
@@ -354,20 +356,33 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 		ImGui::Text("ID: %llu",
 			static_cast<unsigned long long>(selectedObject->id));
 
-		ImGui::Text("Position: %.2f, %.2f, %.2f",
-			selectedObject->position[0],
-			selectedObject->position[1],
-			selectedObject->position[2]);
+		std::array<float, 3> position = selectedObject->position;
+		std::array<float, 3> rotation = selectedObject->rotation;
+		std::array<float, 3> scale = selectedObject->scale;
 
-		ImGui::Text("Rotation: %.2f, %.2f, %.2f",
-			selectedObject->rotation[0],
-			selectedObject->rotation[1],
-			selectedObject->rotation[2]);
+		bool transformChanged = false;
 
-		ImGui::Text("Scale: %.2f, %.2f, %.2f",
-			selectedObject->scale[0],
-			selectedObject->scale[1],
-			selectedObject->scale[2]);
+		transformChanged |= ImGui::DragFloat3(
+			"Position", position.data(), 0.1f);
+
+		transformChanged |= ImGui::DragFloat3(
+			"Rotation", rotation.data(), 0.1f);
+
+		transformChanged |= ImGui::DragFloat3(
+			"Scale", scale.data(), 0.1f);
+
+		if (transformChanged)
+		{
+			SceneCommand command{};
+			command.type = SceneCommand::Type::SetTransform;
+			command.objectId = selectedObject->id;
+			command.position = position;
+			command.rotation = rotation;
+			command.scale = scale;
+
+			sceneCommandQueue.Push(command);
+		}
+
 	}
 
 	ImGui::SeparatorText("Cursor test");
