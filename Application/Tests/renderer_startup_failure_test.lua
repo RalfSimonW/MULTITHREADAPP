@@ -7,13 +7,15 @@ project "RENDERER_STARTUP_FAILURE_TEST"
     {
         "RendererStartupFailureTest.cpp",
 
+        "../Header Files/SceneCommandQueue.h",
+
         "../Source Files/Renderer.cpp",
         "../Source Files/D3DResources.cpp",
         "../Source Files/ImGuiLayer.cpp",
         "../Source Files/Window.cpp",
         "../Source Files/InputQueue.cpp",
         "../Source Files/SceneState.cpp",
-
+        "../Source Files/SceneCommandQueue.cpp",
         -- Add the same ImGui core and Win32/DX11 backend .cpp files
         -- used by the application project.
 
