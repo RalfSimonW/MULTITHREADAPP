@@ -1,6 +1,7 @@
 #include "SceneWorker.h"
 
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include <thread>
 
@@ -23,26 +24,31 @@ SceneWorker::SceneWorker(
 
 void SceneWorker::Run()
 {
-    float angle = 0.0f;
+    constexpr float twoPi = 6.283185307f;
 
     while (running_.load(std::memory_order_acquire))
     {
-        angle += 0.015f;
-        if (angle > 6.2831853f)
-            angle -= 6.2831853f;
-
         const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
         ApplySceneCommands(objects_, commands);
 
+        if (!objects_.empty())
+        {
+            float& rotationZ = objects_[0].rotation[2];
+            rotationZ = std::fmod(rotationZ + 0.015f, twoPi);
+
+            if (rotationZ < 0.0f)
+                rotationZ += twoPi;
+        }
+
         auto next = std::make_shared<SceneSnapshot>();
-        next->angle = angle;
         next->objects = objects_;
+        next->angle = objects_.empty() ? 0.0f : objects_[0].rotation[2];
 
         sceneState_.Publish(next);
 
-        std::this_thread::sleep_for(
-            std::chrono::milliseconds(16));
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
+
 }
 
 void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, const std::vector<SceneCommand>& commands)
