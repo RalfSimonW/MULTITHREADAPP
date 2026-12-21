@@ -51,7 +51,13 @@ namespace
 void Renderer::RenderScene(const SceneSnapshot& snapshot)
 {
 	AssertRenderThread();
-	d3d_.RenderScene(snapshot.angle);
+
+	const std::array<float, 3> zeroPosition{ 0.0f, 0.0f, 0.0f };
+	const auto& position = snapshot.objects.empty()
+		? zeroPosition
+		: snapshot.objects.front().position;
+
+	d3d_.RenderScene(snapshot.angle, position);
 }
 
 // -----------------------------------------------------------------------------

@@ -208,7 +208,8 @@ bool D3DResources::CreateScenePipeline()
         cbuffer SceneConstants : register(b0)
         {
             float angle;
-            float3 padding;
+            float2 translation;
+            float padding;
         };
 
         struct VSOutput
@@ -242,7 +243,7 @@ bool D3DResources::CreateScenePipeline()
                 p.x * s + p.y * c);
 
             VSOutput output;
-            output.position = float4(rotated, 0.0, 1.0);
+            output.position = float4(rotated + translation, 0.0, 1.0);
             output.color = colors[vertexId];
             return output;
         }
@@ -465,7 +466,7 @@ HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
 	return swapChain->Present(syncInterval, flags);
 }
 
-void D3DResources::RenderScene(float angle)
+void D3DResources::RenderScene(float angle, const std::array<float, 3>& position)
 {
 	AssertOwnerThread();
 
@@ -504,7 +505,8 @@ void D3DResources::RenderScene(float angle)
 	struct SceneConstants
 	{
 		float angle;
-		float padding[3];
+		float translation[2];
+		float padding;
 	};
 
 	static_assert(sizeof(SceneConstants) == 16);
@@ -523,9 +525,9 @@ void D3DResources::RenderScene(float angle)
 			static_cast<SceneConstants*>(mapped.pData);
 
 		constants->angle = angle;
-		constants->padding[0] = 0.0f;
-		constants->padding[1] = 0.0f;
-		constants->padding[2] = 0.0f;
+		constants->translation[0] = position[0];
+		constants->translation[1] = position[1];
+		constants->padding = 0.0f;
 
 		context->Unmap(sceneConstantBuffer.Get(), 0);
 

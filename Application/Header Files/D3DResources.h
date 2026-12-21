@@ -5,6 +5,8 @@
 #include <thread>
 #include <wrl/client.h>
 
+#include <array>
+
 class D3DResources final
 {
 public:
@@ -43,7 +45,7 @@ public:
 
     HRESULT Present(UINT syncInterval, UINT flags);
 
-    void RenderScene(float angle);
+    void RenderScene(float angle, const std::array<float, 3>& position);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;
