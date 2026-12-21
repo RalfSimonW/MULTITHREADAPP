@@ -57,7 +57,12 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 		? zeroPosition
 		: snapshot.objects.front().position;
 
-	d3d_.RenderScene(snapshot.angle, position);
+	const std::array<float, 3> unitScale{ 1.0f, 1.0f, 1.0f };
+	const auto& scale = snapshot.objects.empty()
+		? unitScale
+		: snapshot.objects.front().scale;
+
+	d3d_.RenderScene(snapshot.angle, position, scale);
 }
 
 // -----------------------------------------------------------------------------

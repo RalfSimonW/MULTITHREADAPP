@@ -45,7 +45,10 @@ public:
 
     HRESULT Present(UINT syncInterval, UINT flags);
 
-    void RenderScene(float angle, const std::array<float, 3>& position);
+    void RenderScene(
+        float angle,
+        const std::array<float, 3>& position,
+        const std::array<float, 3>& scale);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;

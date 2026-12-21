@@ -208,8 +208,12 @@ bool D3DResources::CreateScenePipeline()
         cbuffer SceneConstants : register(b0)
         {
             float angle;
+
             float2 translation;
-            float padding;
+            float translationPadding;
+
+            float2 scale;
+            float2 scalePadding;
         };
 
         struct VSOutput
@@ -237,7 +241,7 @@ bool D3DResources::CreateScenePipeline()
             float s = sin(angle);
             float c = cos(angle);
 
-            float2 p = positions[vertexId];
+            float2 p = positions[vertexId] * scale;
             float2 rotated = float2(
                 p.x * c - p.y * s,
                 p.x * s + p.y * c);
@@ -466,7 +470,7 @@ HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
 	return swapChain->Present(syncInterval, flags);
 }
 
-void D3DResources::RenderScene(float angle, const std::array<float, 3>& position)
+void D3DResources::RenderScene(float angle, const std::array<float, 3>& position, const std::array<float, 3>& scale)
 {
 	AssertOwnerThread();
 
@@ -505,11 +509,15 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 	struct SceneConstants
 	{
 		float angle;
+
 		float translation[2];
-		float padding;
+		float translationPadding;
+
+		float scale[2];
+		float scalePadding[2];
 	};
 
-	static_assert(sizeof(SceneConstants) == 16);
+	static_assert(sizeof(SceneConstants) == 32);
 
 	D3D11_MAPPED_SUBRESOURCE mapped{};
 	const HRESULT mapHr = context->Map(
@@ -525,9 +533,15 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 			static_cast<SceneConstants*>(mapped.pData);
 
 		constants->angle = angle;
+		
 		constants->translation[0] = position[0];
 		constants->translation[1] = position[1];
-		constants->padding = 0.0f;
+		constants->translationPadding = 0.0f;
+
+		constants->scale[0] = scale[0];
+		constants->scale[1] = scale[1];
+		constants->scalePadding[0] = 0.0f;
+		constants->scalePadding[1] = 0.0f;
 
 		context->Unmap(sceneConstantBuffer.Get(), 0);
 
