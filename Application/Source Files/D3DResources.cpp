@@ -8,6 +8,20 @@
 
 using Microsoft::WRL::ComPtr;
 
+namespace
+{
+	struct SceneConstants
+	{
+		float angle;
+
+		float translation[2];
+		float translationPadding;
+
+		float scale[2];
+		float scalePadding[2];
+	};
+}
+
 // -----------------------------------------------------------------------------
 // Logging and D3D helpers
 // -----------------------------------------------------------------------------
@@ -292,7 +306,7 @@ bool D3DResources::CreateScenePipeline()
 	}
 
 	D3D11_BUFFER_DESC bufferDesc{};
-	bufferDesc.ByteWidth = 16;
+	bufferDesc.ByteWidth = sizeof(SceneConstants);
 	bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
 	bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -505,17 +519,6 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 
 	context->ClearRenderTargetView(
 		sceneRTV.Get(), clearColor);
-
-	struct SceneConstants
-	{
-		float angle;
-
-		float translation[2];
-		float translationPadding;
-
-		float scale[2];
-		float scalePadding[2];
-	};
 
 	static_assert(sizeof(SceneConstants) == 32);
 
