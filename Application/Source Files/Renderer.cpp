@@ -62,7 +62,12 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 		? unitScale
 		: snapshot.objects.front().scale;
 
-	d3d_.RenderScene(snapshot.angle, position, scale);
+	const float rotationZ = snapshot.objects.empty()
+		? 0.0f
+		: snapshot.objects.front().rotation[2];
+
+	d3d_.RenderScene(rotationZ, position, scale);
+
 }
 
 // -----------------------------------------------------------------------------

@@ -84,7 +84,6 @@ void TestSceneState()
     CHECK(initial != nullptr);
 
     auto next = std::make_shared<SceneSnapshot>();
-    next->angle = 1.25f;
     next->objects.push_back({
         42,
         "Test object",
@@ -97,7 +96,6 @@ void TestSceneState()
 
     const auto loaded = state.Load();
     CHECK(loaded != nullptr);
-    CHECK(loaded->angle == 1.25f);
     CHECK(loaded->objects.size() == 1);
 
     if (loaded->objects.size() == 1)
@@ -249,7 +247,10 @@ void TestSceneStateConcurrentPublishAndLoad()
             for (int i = 0; i < publishCount; ++i)
             {
                 auto snapshot = std::make_shared<SceneSnapshot>();
-                snapshot->angle = static_cast<float>(i);
+                SceneObjectSnapshot object{};
+                object.id = static_cast<std::uint64_t>(i);
+                object.rotation[2] = static_cast<float>(i);
+                snapshot->objects.push_back(object);
 
                 state.Publish(snapshot);
             }
@@ -264,9 +265,21 @@ void TestSceneStateConcurrentPublishAndLoad()
                 const auto snapshot = state.Load();
 
                 CHECK(snapshot != nullptr);
-                CHECK(std::isfinite(snapshot->angle));
-                CHECK(snapshot->angle >= 0.0f);
-                CHECK(snapshot->angle < static_cast<float>(publishCount));
+
+                if (snapshot && !snapshot->objects.empty())
+                {
+                    CHECK(snapshot->objects.size() == 1);
+
+                    if (snapshot->objects.size() == 1)
+                    {
+                        const auto& object = snapshot->objects.front();
+
+                        CHECK(object.id < static_cast<std::uint64_t>(publishCount));
+                        CHECK(std::isfinite(object.rotation[2]));
+                        CHECK(object.rotation[2] >= 0.0f);
+                        CHECK(object.rotation[2] < static_cast<float>(publishCount));
+                    }
+                }
             } while (!publishingFinished.load(std::memory_order_acquire));
         });
 
@@ -275,7 +288,18 @@ void TestSceneStateConcurrentPublishAndLoad()
 
     const auto finalSnapshot = state.Load();
     CHECK(finalSnapshot != nullptr);
-    CHECK(finalSnapshot->angle == static_cast<float>(publishCount - 1));
+    
+    if (finalSnapshot)
+    {
+        CHECK(finalSnapshot->objects.size() == 1);
+
+        if (finalSnapshot->objects.size() == 1)
+        {
+            const auto& object = finalSnapshot->objects.front();
+            CHECK(object.id == static_cast<std::uint64_t>(publishCount - 1));
+            CHECK(object.rotation[2] == static_cast<float>(publishCount - 1));
+        }
+    }
 }
 
 namespace

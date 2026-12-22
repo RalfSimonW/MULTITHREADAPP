@@ -42,7 +42,6 @@ void SceneWorker::Run()
 
         auto next = std::make_shared<SceneSnapshot>();
         next->objects = objects_;
-        next->angle = objects_.empty() ? 0.0f : objects_[0].rotation[2];
 
         sceneState_.Publish(next);
 

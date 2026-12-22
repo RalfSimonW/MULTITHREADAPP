@@ -20,7 +20,6 @@ struct SceneObjectSnapshot
 
 struct SceneSnapshot
 {
-    float angle = 0.0f;
     std::vector<SceneObjectSnapshot> objects;
 };
 

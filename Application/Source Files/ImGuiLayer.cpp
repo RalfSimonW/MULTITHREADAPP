@@ -319,17 +319,6 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
         return;
     }
 
-    ImGui::TextUnformatted("Scene snapshot");
-    
-	ImGui::Separator();
-
-    if (snapshot)
-        ImGui::Text("Angle: %.3f", snapshot->angle);
-    else
-        ImGui::TextUnformatted("No snapshot");
-
-	ImGui::Separator();
-
 	ImGui::TextUnformatted("Selected object");
 
 	const SceneObjectSnapshot* selectedObject = nullptr;
