@@ -1,4 +1,5 @@
 #include "SceneWorker.h"
+#include "SceneCommand.h"
 
 #include <chrono>
 #include <cmath>
@@ -31,7 +32,7 @@ void SceneWorker::Run()
         const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
         ApplySceneCommands(objects_, commands);
 
-        if (!objects_.empty())
+        if (autoRotateEnabled_ && !objects_.empty())
         {
             float& rotationZ = objects_[0].rotation[2];
             rotationZ = std::fmod(rotationZ + 0.015f, twoPi);
@@ -54,17 +55,22 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
 {
     for (const SceneCommand& command : commands)
     {
-        if (command.type != SceneCommand::Type::SetTransform)
-            continue;
-
-        for (SceneObjectSnapshot& object : objects)
+        switch (command.type)
         {
-            if (object.id != command.objectId)
-                continue;
+        case SceneCommand::Type::SetTransform:
+            for (SceneObjectSnapshot& object : objects)
+            {
+                if (object.id != command.objectId)
+                    continue;
 
-            object.position = command.position;
-            object.rotation = command.rotation;
-            object.scale = command.scale;
+                object.position = command.position;
+                object.rotation = command.rotation;
+                object.scale = command.scale;
+                break;
+            }
+            break;
+        case SceneCommand::Type::SetAutoRotate:
+            autoRotateEnabled_ = command.autoRotateEnabled;
             break;
         }
     }

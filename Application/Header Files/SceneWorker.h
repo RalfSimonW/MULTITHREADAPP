@@ -27,4 +27,6 @@ private:
 	SceneCommandQueue& commandQueue_;
 
     std::vector<SceneObjectSnapshot> objects_;
+
+    bool autoRotateEnabled_{ false };
 };
