@@ -1,5 +1,6 @@
 #include "ImGuiLayer.h"
 
+#include "SceneCommand.h"
 #include "SceneCommandQueue.h"
 #include "SceneState.h"
 #include <InputQueue.h>
@@ -334,6 +335,14 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 			}
 		}
 	}
+
+	if (ImGui::Checkbox("Auto-rotate", &autoRotateEnabledUi_))
+	{
+		sceneCommandQueue.Push(
+			MakeSetAutoRotateCommand(autoRotateEnabledUi_));
+	}
+
+	ImGui::Separator();
 
 	if (selectedObject == nullptr)
 	{

@@ -53,4 +53,6 @@ private:
     bool dx11Initialized_ = false;
 
     std::uint64_t selectedObjectId_ = 0; // 0 means no selection
+
+    bool autoRotateEnabledUi_{ false };
 };
