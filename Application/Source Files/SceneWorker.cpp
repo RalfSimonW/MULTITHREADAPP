@@ -1,6 +1,7 @@
 #include "SceneWorker.h"
 #include "SceneCommand.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -26,16 +27,27 @@ SceneWorker::SceneWorker(
 void SceneWorker::Run()
 {
     constexpr float twoPi = 6.283185307f;
+    constexpr float angularSpeed = 1.0f; // radians per second
+
+    auto previousTick = std::chrono::steady_clock::now();
 
     while (running_.load(std::memory_order_acquire))
     {
+        const auto now = std::chrono::steady_clock::now();
+        float deltaSeconds =
+            std::chrono::duration<float>(now - previousTick).count();
+        previousTick = now;
+
+        // Avoid a large rotation jump if the worker is paused or delayed.
+        deltaSeconds = std::min(deltaSeconds, 0.1f);
+
         const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
         ApplySceneCommands(objects_, commands);
 
         if (autoRotateEnabled_ && !objects_.empty())
         {
             float& rotationZ = objects_[0].rotation[2];
-            rotationZ = std::fmod(rotationZ + 0.015f, twoPi);
+            rotationZ = std::fmod(rotationZ + angularSpeed * deltaSeconds, twoPi);
 
             if (rotationZ < 0.0f)
                 rotationZ += twoPi;
