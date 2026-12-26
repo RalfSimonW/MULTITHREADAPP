@@ -518,6 +518,35 @@ void TestSceneCommandIgnoresUnknownObjectId()
     CHECK((objects[0].scale == (std::array<float, 3>{ { 1.0f, 1.0f, 1.0f } })));
 }
 
+void TestSceneCommandBatchUpdatesMultipleObjects()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot first{};
+    first.id = 7;
+
+    SceneObjectSnapshot second{};
+    second.id = 42;
+
+    std::vector<SceneObjectSnapshot> objects{ first, second };
+
+    const std::vector<SceneCommand> commands{
+        MakeTransformCommand(7, -2.0f),
+        MakeTransformCommand(42, 3.0f)
+    };
+
+    worker.ApplySceneCommands(objects, commands);
+
+    CHECK(objects.size() == 2);
+    CHECK(objects[0].id == 7);
+    CHECK(objects[0].position[0] == -2.0f);
+    CHECK(objects[1].id == 42);
+    CHECK(objects[1].position[0] == 3.0f);
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -525,6 +554,7 @@ void RunSceneCommandQueueTests()
     TestSceneCommandQueueTakeAllDrainsQueue();
 	TestSceneCommandQueueUpdatesObjectTransform();
     TestSceneCommandIgnoresUnknownObjectId();
+    TestSceneCommandBatchUpdatesMultipleObjects();
 }
 
 // Entry point for the shared-state tests
