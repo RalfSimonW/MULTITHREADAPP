@@ -57,16 +57,18 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 		const std::array<float, 3> zeroPosition{ 0.0f, 0.0f, 0.0f };
 		const std::array<float, 3> unitScale{ 1.0f, 1.0f, 1.0f };
 
-		d3d_.RenderScene(0.0f, zeroPosition, unitScale);
+		d3d_.RenderScene(0.0f, zeroPosition, unitScale, true);
 		return;
 	}
 
+	bool clearTarget = true;
 	for (const SceneObjectSnapshot& object : snapshot.objects)
 	{
 		d3d_.RenderScene(
 			object.rotation[2],
 			object.position,
-			object.scale);
+			object.scale, clearTarget);
+		clearTarget = false;
 	}
 }
 

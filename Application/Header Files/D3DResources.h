@@ -48,7 +48,8 @@ public:
     void RenderScene(
         float angle,
         const std::array<float, 3>& position,
-        const std::array<float, 3>& scale);
+        const std::array<float, 3>& scale,
+        bool clearTarget);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;
