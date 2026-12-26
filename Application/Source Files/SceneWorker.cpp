@@ -52,13 +52,15 @@ void SceneWorker::Run()
         const std::vector<SceneCommand> commands = commandQueue_.TakeAll();
         ApplySceneCommands(objects_, commands);
 
-        if (autoRotateEnabled_ && !objects_.empty())
+        for (SceneObjectSnapshot& object : objects_)
         {
-            float& rotationZ = objects_[0].rotation[2];
-            rotationZ = std::fmod(rotationZ + angularSpeed * deltaSeconds, twoPi);
-
-            if (rotationZ < 0.0f)
-                rotationZ += twoPi;
+            if (autoRotateEnabled_ && !objects_.empty())
+            {
+                float& rotationZ = object.rotation[2];
+                rotationZ = std::fmod(rotationZ + angularSpeed * deltaSeconds, twoPi);
+                if (rotationZ < 0.0f)
+                    rotationZ += twoPi;
+            }
         }
 
         auto next = std::make_shared<SceneSnapshot>();
