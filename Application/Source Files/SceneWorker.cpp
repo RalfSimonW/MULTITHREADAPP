@@ -22,6 +22,14 @@ SceneWorker::SceneWorker(
     { 0.0f, 0.0f, 0.0f },
     { 1.0f, 1.0f, 1.0f }
         });
+
+    objects_.push_back(SceneObjectSnapshot{
+    2,
+    "Second object",
+    { 0.65f, 0.0f, 0.0f },
+    { 0.0f, 0.0f, 0.0f },
+    { 0.65f, 0.65f, 1.0f }
+        });
 }
 
 void SceneWorker::Run()

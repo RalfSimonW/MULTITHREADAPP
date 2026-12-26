@@ -52,22 +52,22 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 {
 	AssertRenderThread();
 
-	const std::array<float, 3> zeroPosition{ 0.0f, 0.0f, 0.0f };
-	const auto& position = snapshot.objects.empty()
-		? zeroPosition
-		: snapshot.objects.front().position;
+	if (snapshot.objects.empty())
+	{
+		const std::array<float, 3> zeroPosition{ 0.0f, 0.0f, 0.0f };
+		const std::array<float, 3> unitScale{ 1.0f, 1.0f, 1.0f };
 
-	const std::array<float, 3> unitScale{ 1.0f, 1.0f, 1.0f };
-	const auto& scale = snapshot.objects.empty()
-		? unitScale
-		: snapshot.objects.front().scale;
+		d3d_.RenderScene(0.0f, zeroPosition, unitScale);
+		return;
+	}
 
-	const float rotationZ = snapshot.objects.empty()
-		? 0.0f
-		: snapshot.objects.front().rotation[2];
-
-	d3d_.RenderScene(rotationZ, position, scale);
-
+	for (const SceneObjectSnapshot& object : snapshot.objects)
+	{
+		d3d_.RenderScene(
+			object.rotation[2],
+			object.position,
+			object.scale);
+	}
 }
 
 // -----------------------------------------------------------------------------
