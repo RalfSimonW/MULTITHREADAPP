@@ -404,12 +404,19 @@ void TestSceneCommandQueueUpdatesObjectTransform()
     SceneCommandQueue commandQueue;
     SceneWorker worker(sceneState, running, commandQueue);
 
-    SceneObjectSnapshot object{};
-    object.id = 42;
-    object.name = "Test object";
-    object.position = { 0.0f, 0.0f, 0.0f };
-    object.rotation = { 0.0f, 0.0f, 0.0f };
-    object.scale = { 1.0f, 1.0f, 1.0f };
+    SceneObjectSnapshot first{};
+    first.id = 7;
+    first.name = "First object";
+    first.position = { -1.0f, 0.0f, 0.0f };
+    first.rotation = { 0.0f, 0.0f, 0.0f };
+    first.scale = { 1.0f, 1.0f, 1.0f };
+
+    SceneObjectSnapshot second{};
+    second.id = 42;
+    second.name = "Second object";
+    second.position = { 0.0f, 0.0f, 0.0f };
+    second.rotation = { 0.0f, 0.0f, 0.0f };
+    second.scale = { 1.0f, 1.0f, 1.0f };
 
     SceneCommand command{};
     command.type = SceneCommand::Type::SetTransform;
@@ -424,13 +431,22 @@ void TestSceneCommandQueueUpdatesObjectTransform()
     CHECK(commands.size() == 1);
     CHECK(commandQueue.TakeAll().empty());
 
-    std::vector<SceneObjectSnapshot> objects{ object };
+    std::vector<SceneObjectSnapshot> objects{ first, second };
     worker.ApplySceneCommands(objects, commands);
 
-    CHECK(objects.size() == 1);
-    CHECK((objects[0].position == (std::array<float, 3>{ { 1.0f, 2.0f, 3.0f } })));
-    CHECK((objects[0].rotation == (std::array<float, 3>{ { 4.0f, 5.0f, 6.0f } })));
-    CHECK((objects[0].scale == (std::array<float, 3>{ { 2.0f, 3.0f, 4.0f } })));
+    CHECK(objects.size() == 2);
+
+    // Object 1 is unchanged.
+    CHECK(objects[0].id == 7);
+    CHECK((objects[0].position == (std::array<float, 3>{ { -1.0f, 0.0f, 0.0f } })));
+    CHECK((objects[0].rotation == (std::array<float, 3>{ { 0.0f, 0.0f, 0.0f } })));
+    CHECK((objects[0].scale == (std::array<float, 3>{ { 1.0f, 1.0f, 1.0f } })));
+
+    // The command updates object 2.
+    CHECK(objects[1].id == 42);
+    CHECK((objects[1].position == (std::array<float, 3>{ { 1.0f, 2.0f, 3.0f } })));
+    CHECK((objects[1].rotation == (std::array<float, 3>{ { 4.0f, 5.0f, 6.0f } })));
+    CHECK((objects[1].scale == (std::array<float, 3>{ { 2.0f, 3.0f, 4.0f } })));
 }
 
 void TestSceneStatePublishesMultipleObjects()

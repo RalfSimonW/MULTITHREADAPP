@@ -54,7 +54,7 @@ void SceneWorker::Run()
 
         for (SceneObjectSnapshot& object : objects_)
         {
-            if (autoRotateEnabled_ && !objects_.empty())
+            if (autoRotateEnabled_)
             {
                 float& rotationZ = object.rotation[2];
                 rotationZ = std::fmod(rotationZ + angularSpeed * deltaSeconds, twoPi);
