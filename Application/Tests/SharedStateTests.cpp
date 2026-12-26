@@ -433,6 +433,44 @@ void TestSceneCommandQueueUpdatesObjectTransform()
     CHECK((objects[0].scale == (std::array<float, 3>{ { 2.0f, 3.0f, 4.0f } })));
 }
 
+void TestSceneStatePublishesMultipleObjects()
+{
+    SceneState state;
+
+    auto snapshot = std::make_shared<SceneSnapshot>();
+
+    SceneObjectSnapshot first{};
+    first.id = 1;
+    first.name = "First";
+    first.position = { -0.5f, 0.0f, 0.0f };
+
+    SceneObjectSnapshot second{};
+    second.id = 2;
+    second.name = "Second";
+    second.position = { 0.5f, 0.0f, 0.0f };
+
+    snapshot->objects.push_back(first);
+    snapshot->objects.push_back(second);
+
+    state.Publish(snapshot);
+
+    const auto loaded = state.Load();
+
+    CHECK(loaded != nullptr);
+    if (!loaded)
+        return;
+
+    CHECK(loaded->objects.size() == 2);
+    if (loaded->objects.size() != 2)
+        return;
+
+    CHECK(loaded->objects[0].id == 1);
+    CHECK(loaded->objects[0].position[0] == -0.5f);
+
+    CHECK(loaded->objects[1].id == 2);
+    CHECK(loaded->objects[1].position[0] == 0.5f);
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -451,6 +489,8 @@ int main()
 	TestSceneStateConcurrentPublishAndLoad();
 
 	RunSceneCommandQueueTests();
+
+    TestSceneStatePublishesMultipleObjects();
 
     std::cout << "Shared-state tests passed.\n";
     return 0;
