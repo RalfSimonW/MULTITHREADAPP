@@ -6,6 +6,7 @@
 #include <cmath>
 #include <memory>
 #include <thread>
+#include <utility>
 
 SceneWorker::SceneWorker(
     SceneState& sceneState,
@@ -75,6 +76,13 @@ void SceneWorker::Run()
 
 void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, const std::vector<SceneCommand>& commands)
 {
+    std::uint64_t nextObjectId = 1;
+    for (const SceneObjectSnapshot& object : objects)
+    {
+        if (object.id >= nextObjectId)
+            nextObjectId = object.id + 1;
+    }
+
     for (const SceneCommand& command : commands)
     {
         switch (command.type)
@@ -94,6 +102,16 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
         case SceneCommand::Type::SetAutoRotate:
             autoRotateEnabled_ = command.autoRotateEnabled;
             break;
+        case SceneCommand::Type::AddObject:        
+            SceneObjectSnapshot object{};
+            object.id = nextObjectId++;
+            object.name = command.objectName;
+            object.position = command.position;
+            object.rotation = command.rotation;
+            object.scale = command.scale;
+
+            objects.push_back(std::move(object));
+            break;        
         }
     }
 }

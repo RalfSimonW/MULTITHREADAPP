@@ -43,7 +43,7 @@ public:
         UINT sceneHeight,
         std::atomic<uint64_t>& sceneResizeRequest);
 
-    void DrawSceneHierarchyWindow(const SceneSnapshot* snapshot);
+    void DrawSceneHierarchyWindow(const SceneSnapshot* snapshot, SceneCommandQueue& sceneCommandQueue);
 
 private:
     ImGuiKey KeyFromVirtualKey(WPARAM vk);	

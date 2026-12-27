@@ -352,7 +352,7 @@ void Renderer::Run(const RendererRunContext& context)
 
 		DrawMainImGui( context.hwnd, context.sceneResizeRequest, snapshot, context.sceneCommandQueue);
 
-		imguiLayer_.DrawSceneHierarchyWindow(snapshot.get());
+		imguiLayer_.DrawSceneHierarchyWindow(snapshot.get(), context.sceneCommandQueue);
 		imguiLayer_.DrawInspectorWindow(snapshot.get(), context.sceneCommandQueue);
 
 		imguiLayer_.EndFrame();

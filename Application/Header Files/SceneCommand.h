@@ -2,13 +2,15 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
 
 struct SceneCommand
 {
     enum class Type
     {
         SetTransform,
-        SetAutoRotate
+        SetAutoRotate,
+        AddObject
     };
 
     Type type{ };
@@ -20,6 +22,8 @@ struct SceneCommand
     std::array<float, 3> scale{};
 
     bool autoRotateEnabled{ false };
+
+    std::string objectName;
 };
 
 inline SceneCommand MakeSetTransformCommand(
@@ -42,5 +46,20 @@ inline SceneCommand MakeSetAutoRotateCommand(bool enabled)
     SceneCommand command{};
     command.type = SceneCommand::Type::SetAutoRotate;
     command.autoRotateEnabled = enabled;
+    return command;
+}
+
+inline SceneCommand MakeAddObjectCommand(
+    const std::string& name,
+    const std::array<float, 3>& position,
+    const std::array<float, 3>& rotation,
+    const std::array<float, 3>& scale)
+{
+    SceneCommand command{};
+    command.type = SceneCommand::Type::AddObject;
+    command.objectName = name;
+    command.position = position;
+    command.rotation = rotation;
+    command.scale = scale;
     return command;
 }

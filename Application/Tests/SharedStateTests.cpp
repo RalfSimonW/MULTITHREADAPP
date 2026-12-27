@@ -616,6 +616,59 @@ void TestSceneCommandQueueConcurrentProducersAndConsumer()
         CHECK(receivedIds.find(id) != receivedIds.end());
 }
 
+void TestAddObjectCommandAppendsObjectWithNextId()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot first{};
+    first.id = 7;
+    first.name = "First";
+    first.position = { -1.0f, 0.0f, 0.0f };
+    first.rotation = { 0.0f, 0.0f, 0.0f };
+    first.scale = { 1.0f, 1.0f, 1.0f };
+
+    SceneObjectSnapshot second{};
+    second.id = 42;
+    second.name = "Second";
+    second.position = { 1.0f, 0.0f, 0.0f };
+    second.rotation = { 0.0f, 0.0f, 0.0f };
+    second.scale = { 1.0f, 1.0f, 1.0f };
+
+    std::vector<SceneObjectSnapshot> objects{ first, second };
+
+    const SceneCommand command = MakeAddObjectCommand(
+        "Third",
+        { 0.0f, 1.0f, 0.0f },
+        { 0.0f, 0.0f, 0.5f },
+        { 0.5f, 0.5f, 1.0f });
+
+    worker.ApplySceneCommands(objects, { command });
+
+    CHECK(objects.size() == 3);
+    if (objects.size() != 3)
+        return;
+
+    const SceneObjectSnapshot& added = objects[2];
+    CHECK(added.id == 43);
+    CHECK(added.name == "Third");
+    CHECK(added.position[0] == 0.0f);
+    CHECK(added.position[1] == 1.0f);
+    CHECK(added.position[2] == 0.0f);
+    CHECK(added.rotation[2] == 0.5f);
+    CHECK(added.scale[0] == 0.5f);
+    CHECK(added.scale[1] == 0.5f);
+    CHECK(added.scale[2] == 1.0f);
+
+    // Existing objects remain unchanged.
+    CHECK(objects[0].id == 7);
+    CHECK(objects[0].name == "First");
+    CHECK(objects[1].id == 42);
+    CHECK(objects[1].name == "Second");
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -625,6 +678,7 @@ void RunSceneCommandQueueTests()
     TestSceneCommandIgnoresUnknownObjectId();
     TestSceneCommandBatchUpdatesMultipleObjects();
 	TestSceneCommandQueueConcurrentProducersAndConsumer();
+	TestAddObjectCommandAppendsObjectWithNextId();
 }
 
 // Entry point for the shared-state tests

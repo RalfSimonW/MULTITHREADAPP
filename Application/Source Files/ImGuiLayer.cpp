@@ -457,13 +457,24 @@ void ImGuiLayer::DrawSceneWindow(
 	ImGui::End();
 }
 
-void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot)
+void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot, SceneCommandQueue& sceneCommandQueue)
 {
 	if (!ImGui::Begin("Scene Hierarchy"))
 	{
 		ImGui::End();
 		return;
 	}
+
+	if (ImGui::Button("Add Object"))
+	{
+		sceneCommandQueue.Push(MakeAddObjectCommand(
+			"New Object",
+			{ 0.0f, 0.0f, 0.0f },
+			{ 0.0f, 0.0f, 0.0f },
+			{ 0.5f, 0.5f, 1.0f }));
+	}
+
+	ImGui::Separator();
 
 	if (snapshot == nullptr || snapshot->objects.empty())
 	{
