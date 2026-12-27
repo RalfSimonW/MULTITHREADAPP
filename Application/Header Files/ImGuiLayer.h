@@ -5,6 +5,7 @@
 #include <imgui.h>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 struct ImGuiContext;
@@ -55,4 +56,7 @@ private:
     std::uint64_t selectedObjectId_ = 0; // 0 means no selection
 
     bool autoRotateEnabledUi_{ false };
+
+    bool pendingAddSelection_{ false };
+    std::size_t objectCountAtAddRequest_{ 0 };
 };

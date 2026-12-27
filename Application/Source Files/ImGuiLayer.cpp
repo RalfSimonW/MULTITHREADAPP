@@ -467,11 +467,19 @@ void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot, SceneCo
 
 	if (ImGui::Button("Add Object"))
 	{
+		objectCountAtAddRequest_ = snapshot ? snapshot->objects.size() : 0;
+		pendingAddSelection_ = true;
+
 		sceneCommandQueue.Push(MakeAddObjectCommand(
 			"New Object",
 			{ 0.0f, 0.0f, 0.0f },
 			{ 0.0f, 0.0f, 0.0f },
 			{ 0.5f, 0.5f, 1.0f }));
+	}
+	if (pendingAddSelection_ &&	snapshot != nullptr &&	snapshot->objects.size() > objectCountAtAddRequest_)
+	{
+		selectedObjectId_ = snapshot->objects.back().id;
+		pendingAddSelection_ = false;
 	}
 
 	ImGui::Separator();
