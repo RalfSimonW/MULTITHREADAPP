@@ -5,15 +5,16 @@
 #include "SceneWorker.h"
 
 #include <cstdlib>
+#include <cstdint>
 #include <iostream>
 #include <memory>
 
 #include <atomic>
 #include <cassert>
 #include <cmath>
-#include <cstdint>
 #include <mutex>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 
 
@@ -547,6 +548,72 @@ void TestSceneCommandBatchUpdatesMultipleObjects()
     CHECK(objects[1].position[0] == 3.0f);
 }
 
+void TestSceneCommandQueueConcurrentProducersAndConsumer()
+{
+    constexpr std::uint64_t producerCount = 4;
+    constexpr std::uint64_t commandsPerProducer = 10'000;
+    constexpr std::uint64_t totalCommands =
+        producerCount * commandsPerProducer;
+
+    SceneCommandQueue queue;
+    std::atomic<std::uint64_t> producersFinished{ 0 };
+    std::unordered_set<std::uint64_t> receivedIds;
+
+    std::thread consumer([&]
+        {
+            for (;;)
+            {
+                const auto batch = queue.TakeAll();
+
+                for (const SceneCommand& command : batch)
+                {
+                    const bool inserted = receivedIds.insert(command.objectId).second;
+                    CHECK(inserted); // No command ID should be received twice.
+                }
+
+                const bool allProducersFinished =
+                    producersFinished.load(std::memory_order_acquire) == producerCount;
+
+                if (allProducersFinished && batch.empty())
+                    break;
+
+                if (batch.empty())
+                    std::this_thread::yield();
+            }
+        });
+
+    std::vector<std::thread> producers;
+    producers.reserve(static_cast<std::size_t>(producerCount));
+
+    for (std::uint64_t producer = 0; producer < producerCount; ++producer)
+    {
+        producers.emplace_back([&, producer]
+            {
+                for (std::uint64_t i = 0; i < commandsPerProducer; ++i)
+                {
+                    const std::uint64_t id =
+                        producer * commandsPerProducer + i;
+
+                    queue.Push(MakeTransformCommand(
+                        id,
+                        static_cast<float>(id)));
+                }
+
+                producersFinished.fetch_add(1, std::memory_order_release);
+            });
+    }
+
+    for (std::thread& producer : producers)
+        producer.join();
+
+    consumer.join();
+
+    CHECK(receivedIds.size() == static_cast<std::size_t>(totalCommands));
+
+    for (std::uint64_t id = 0; id < totalCommands; ++id)
+        CHECK(receivedIds.find(id) != receivedIds.end());
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -555,6 +622,7 @@ void RunSceneCommandQueueTests()
 	TestSceneCommandQueueUpdatesObjectTransform();
     TestSceneCommandIgnoresUnknownObjectId();
     TestSceneCommandBatchUpdatesMultipleObjects();
+	TestSceneCommandQueueConcurrentProducersAndConsumer();
 }
 
 // Entry point for the shared-state tests
