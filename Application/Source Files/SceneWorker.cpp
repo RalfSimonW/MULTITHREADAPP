@@ -102,16 +102,29 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
         case SceneCommand::Type::SetAutoRotate:
             autoRotateEnabled_ = command.autoRotateEnabled;
             break;
-        case SceneCommand::Type::AddObject:        
-            SceneObjectSnapshot object{};
-            object.id = nextObjectId++;
-            object.name = command.objectName;
-            object.position = command.position;
-            object.rotation = command.rotation;
-            object.scale = command.scale;
-
-            objects.push_back(std::move(object));
-            break;        
+        case SceneCommand::Type::AddObject:
+            {
+                SceneObjectSnapshot object{};
+                object.id = nextObjectId++;
+                object.name = command.objectName;
+                object.position = command.position;
+                object.rotation = command.rotation;
+                object.scale = command.scale;
+        
+                objects.push_back(std::move(object));
+            }
+            break;
+        case SceneCommand::Type::RemoveObject:
+            objects.erase(
+                std::remove_if(
+                    objects.begin(),
+                    objects.end(),
+                    [&command](const SceneObjectSnapshot& object)
+                    {
+                        return object.id == command.objectId;
+                    }),
+                objects.end());
+            break;
         }
     }
 }

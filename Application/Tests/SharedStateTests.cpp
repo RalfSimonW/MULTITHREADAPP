@@ -669,6 +669,40 @@ void TestAddObjectCommandAppendsObjectWithNextId()
     CHECK(objects[1].name == "Second");
 }
 
+void TestRemoveObjectCommandRemovesMatchingObject()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot first{};
+    first.id = 7;
+    first.name = "First";
+
+    SceneObjectSnapshot second{};
+    second.id = 42;
+    second.name = "Second";
+
+    SceneObjectSnapshot third{};
+    third.id = 99;
+    third.name = "Third";
+
+    std::vector<SceneObjectSnapshot> objects{ first, second, third };
+
+    const SceneCommand command = MakeRemoveObjectCommand(42);
+    worker.ApplySceneCommands(objects, { command });
+
+    CHECK(objects.size() == 2);
+    if (objects.size() != 2)
+        return;
+
+    CHECK(objects[0].id == 7);
+    CHECK(objects[0].name == "First");
+    CHECK(objects[1].id == 99);
+    CHECK(objects[1].name == "Third");
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -679,6 +713,7 @@ void RunSceneCommandQueueTests()
     TestSceneCommandBatchUpdatesMultipleObjects();
 	TestSceneCommandQueueConcurrentProducersAndConsumer();
 	TestAddObjectCommandAppendsObjectWithNextId();
+	TestRemoveObjectCommandRemovesMatchingObject();
 }
 
 // Entry point for the shared-state tests

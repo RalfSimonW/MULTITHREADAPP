@@ -10,7 +10,8 @@ struct SceneCommand
     {
         SetTransform,
         SetAutoRotate,
-        AddObject
+        AddObject,
+        RemoveObject
     };
 
     Type type{ };
@@ -61,5 +62,13 @@ inline SceneCommand MakeAddObjectCommand(
     command.position = position;
     command.rotation = rotation;
     command.scale = scale;
+    return command;
+}
+
+inline SceneCommand MakeRemoveObjectCommand(std::uint64_t objectId)
+{
+    SceneCommand command{};
+    command.type = SceneCommand::Type::RemoveObject;
+    command.objectId = objectId;
     return command;
 }

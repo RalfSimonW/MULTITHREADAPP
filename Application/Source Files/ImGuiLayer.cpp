@@ -504,6 +504,21 @@ void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot, SceneCo
 		}
 	}
 
+	if (selectedObjectId_ != 0)
+	{
+		if (ImGui::Button("Delete Selected"))
+		{
+			sceneCommandQueue.Push(
+				MakeRemoveObjectCommand(selectedObjectId_));
+
+			selectedObjectId_ = 0;
+		}
+	}
+	else
+	{
+		ImGui::TextDisabled("Select an object to delete");
+	}
+
 	ImGui::End();
 }
 
