@@ -558,6 +558,7 @@ void TestSceneCommandQueueConcurrentProducersAndConsumer()
     SceneCommandQueue queue;
     std::atomic<std::uint64_t> producersFinished{ 0 };
     std::unordered_set<std::uint64_t> receivedIds;
+    bool duplicateFound = false;
 
     std::thread consumer([&]
         {
@@ -567,8 +568,8 @@ void TestSceneCommandQueueConcurrentProducersAndConsumer()
 
                 for (const SceneCommand& command : batch)
                 {
-                    const bool inserted = receivedIds.insert(command.objectId).second;
-                    CHECK(inserted); // No command ID should be received twice.
+                    if (!receivedIds.insert(command.objectId).second)
+                        duplicateFound = true;
                 }
 
                 const bool allProducersFinished =
@@ -608,6 +609,7 @@ void TestSceneCommandQueueConcurrentProducersAndConsumer()
 
     consumer.join();
 
+    CHECK(!duplicateFound);
     CHECK(receivedIds.size() == static_cast<std::size_t>(totalCommands));
 
     for (std::uint64_t id = 0; id < totalCommands; ++id)
