@@ -703,6 +703,48 @@ void TestRemoveObjectCommandRemovesMatchingObject()
     CHECK(objects[1].name == "Third");
 }
 
+void TestAddObjectDoesNotReuseDeletedObjectId()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot first{};
+    first.id = 7;
+    first.name = "First";
+
+    SceneObjectSnapshot highest{};
+    highest.id = 42;
+    highest.name = "Highest";
+
+    std::vector<SceneObjectSnapshot> objects{ first, highest };
+
+    // Remove the highest-ID object.
+    worker.ApplySceneCommands(
+        objects,
+        { MakeRemoveObjectCommand(42) });
+
+    CHECK(objects.size() == 1);
+    CHECK(objects[0].id == 7);
+
+    // Add an object in a separate command-processing call.
+    worker.ApplySceneCommands(
+        objects,
+        { MakeAddObjectCommand(
+            "Added",
+            { 0.0f, 0.0f, 0.0f },
+            { 0.0f, 0.0f, 0.0f },
+            { 1.0f, 1.0f, 1.0f }) });
+
+    CHECK(objects.size() == 2);
+    if (objects.size() != 2)
+        return;
+
+    CHECK(objects[1].id == 43);
+    CHECK(objects[1].name == "Added");
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -714,6 +756,7 @@ void RunSceneCommandQueueTests()
 	TestSceneCommandQueueConcurrentProducersAndConsumer();
 	TestAddObjectCommandAppendsObjectWithNextId();
 	TestRemoveObjectCommandRemovesMatchingObject();
+	TestAddObjectDoesNotReuseDeletedObjectId();
 }
 
 // Entry point for the shared-state tests

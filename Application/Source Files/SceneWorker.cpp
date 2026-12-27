@@ -76,11 +76,10 @@ void SceneWorker::Run()
 
 void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, const std::vector<SceneCommand>& commands)
 {
-    std::uint64_t nextObjectId = 1;
     for (const SceneObjectSnapshot& object : objects)
     {
-        if (object.id >= nextObjectId)
-            nextObjectId = object.id + 1;
+        if (object.id >= nextObjectId_)
+            nextObjectId_ = object.id + 1;
     }
 
     for (const SceneCommand& command : commands)
@@ -105,7 +104,7 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
         case SceneCommand::Type::AddObject:
             {
                 SceneObjectSnapshot object{};
-                object.id = nextObjectId++;
+                object.id = nextObjectId_++;
                 object.name = command.objectName;
                 object.position = command.position;
                 object.rotation = command.rotation;

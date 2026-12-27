@@ -57,7 +57,7 @@ void Renderer::RenderScene(const SceneSnapshot& snapshot)
 		const std::array<float, 3> zeroPosition{ 0.0f, 0.0f, 0.0f };
 		const std::array<float, 3> unitScale{ 1.0f, 1.0f, 1.0f };
 
-		d3d_.RenderScene(0.0f, zeroPosition, unitScale, true);
+		d3d_.RenderScene(0.0f, zeroPosition, unitScale, true, false);
 		return;
 	}
 

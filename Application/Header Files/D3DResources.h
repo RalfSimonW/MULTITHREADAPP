@@ -49,7 +49,8 @@ public:
         float angle,
         const std::array<float, 3>& position,
         const std::array<float, 3>& scale,
-        bool clearTarget);
+        bool clearTarget,
+        bool drawObject = true);
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;

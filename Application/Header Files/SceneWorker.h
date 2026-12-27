@@ -25,8 +25,7 @@ private:
     SceneState& sceneState_;
     const std::atomic<bool>& running_;
 	SceneCommandQueue& commandQueue_;
-
     std::vector<SceneObjectSnapshot> objects_;
-
     bool autoRotateEnabled_{ false };
+    std::uint64_t nextObjectId_{ 1 };
 };

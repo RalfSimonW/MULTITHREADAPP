@@ -484,7 +484,8 @@ HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
 	return swapChain->Present(syncInterval, flags);
 }
 
-void D3DResources::RenderScene(float angle, const std::array<float, 3>& position, const std::array<float, 3>& scale, bool clearTarget)
+void D3DResources::RenderScene(float angle, const std::array<float, 3>& position, const std::array<float, 3>& scale,
+	bool clearTarget, bool drawObject)
 {
 	AssertOwnerThread();
 
@@ -520,6 +521,10 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 	{
 		context->ClearRenderTargetView(sceneRTV.Get(), clearColor);
 	}
+
+	if (!drawObject)
+		return;
+
 	static_assert(sizeof(SceneConstants) == 32);
 
 	D3D11_MAPPED_SUBRESOURCE mapped{};
