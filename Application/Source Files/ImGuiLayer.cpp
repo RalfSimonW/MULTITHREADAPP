@@ -15,6 +15,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstring>
 #include <deque>
 #include <mutex>
 #include <string>
@@ -350,9 +351,31 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 	}
 	else
 	{
-		ImGui::Text("Name: %s", selectedObject->name.c_str());
-		ImGui::Text("ID: %llu",
-			static_cast<unsigned long long>(selectedObject->id));
+		if (nameEditObjectId_ != selectedObject->id)
+		{
+			nameEditBuffer_.fill('\0');
+
+			const std::size_t nameLength = selectedObject->name.size();
+			const std::size_t bufferCapacity = nameEditBuffer_.size() - 1;
+			const std::size_t copyLength =
+				nameLength < bufferCapacity ? nameLength : bufferCapacity;
+
+			std::memcpy(
+				nameEditBuffer_.data(),
+				selectedObject->name.data(),
+				copyLength);
+
+			nameEditObjectId_ = selectedObject->id;
+		}
+
+		if (ImGui::InputText("Name", nameEditBuffer_.data(), nameEditBuffer_.size(), ImGuiInputTextFlags_EnterReturnsTrue))
+		{
+			sceneCommandQueue.Push(MakeSetNameCommand(
+				selectedObject->id,
+				std::string(nameEditBuffer_.data())));
+		}
+
+		ImGui::Text("ID: %llu",	static_cast<unsigned long long>(selectedObject->id));
 
 		std::array<float, 3> position = selectedObject->position;
 		std::array<float, 3> rotation = selectedObject->rotation;
@@ -379,14 +402,6 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 		}
 
 	}
-
-	ImGui::SeparatorText("Cursor test");
-
-	static char cursorTestText[256] = "Hover or type here";
-	ImGui::InputText(
-		"Text field",
-		cursorTestText,
-		IM_ARRAYSIZE(cursorTestText));
 
     ImGui::End();
 }

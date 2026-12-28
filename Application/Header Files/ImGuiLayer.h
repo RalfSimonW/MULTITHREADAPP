@@ -4,6 +4,7 @@
 #include <d3d11.h>
 #include <imgui.h>
 
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -59,4 +60,7 @@ private:
 
     bool pendingAddSelection_{ false };
     std::size_t objectCountAtAddRequest_{ 0 };
+
+    std::array<char, 128> nameEditBuffer_{};
+    std::uint64_t nameEditObjectId_{ 0 };
 };

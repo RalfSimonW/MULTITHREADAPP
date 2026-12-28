@@ -124,6 +124,16 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
                     }),
                 objects.end());
             break;
+        case SceneCommand::Type::SetName:
+            for (SceneObjectSnapshot& object : objects)
+            {
+                if (object.id == command.objectId)
+                {
+                    object.name = command.objectName;
+                    break;
+                }
+            }
+            break;
         }
     }
 }
