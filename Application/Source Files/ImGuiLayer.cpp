@@ -368,11 +368,14 @@ void ImGuiLayer::DrawInspectorWindow(const SceneSnapshot* snapshot, SceneCommand
 			nameEditObjectId_ = selectedObject->id;
 		}
 
-		if (ImGui::InputText("Name", nameEditBuffer_.data(), nameEditBuffer_.size(), ImGuiInputTextFlags_EnterReturnsTrue))
+		const bool submittedWithEnter = 
+			ImGui::InputText("Name", nameEditBuffer_.data(), nameEditBuffer_.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+
+		const bool finishedEditing = ImGui::IsItemDeactivatedAfterEdit();
+
+		if (submittedWithEnter || finishedEditing)
 		{
-			sceneCommandQueue.Push(MakeSetNameCommand(
-				selectedObject->id,
-				std::string(nameEditBuffer_.data())));
+			sceneCommandQueue.Push(MakeSetNameCommand(selectedObject->id, std::string(nameEditBuffer_.data())));
 		}
 
 		ImGui::Text("ID: %llu",	static_cast<unsigned long long>(selectedObject->id));

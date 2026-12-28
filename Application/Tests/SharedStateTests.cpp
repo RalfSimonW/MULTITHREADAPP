@@ -777,6 +777,37 @@ void TestSetNameCommandRenamesMatchingObject()
     CHECK(objects[1].name == "Renamed");
 }
 
+void TestSetNameCommandIgnoresUnknownObjectId()
+{
+    SceneState sceneState;
+    std::atomic<bool> running{ false };
+    SceneCommandQueue commandQueue;
+    SceneWorker worker(sceneState, running, commandQueue);
+
+    SceneObjectSnapshot first{};
+    first.id = 7;
+    first.name = "First";
+
+    SceneObjectSnapshot second{};
+    second.id = 42;
+    second.name = "Second";
+
+    std::vector<SceneObjectSnapshot> objects{ first, second };
+
+    worker.ApplySceneCommands(
+        objects,
+        { MakeSetNameCommand(999, "Should not be applied") });
+
+    CHECK(objects.size() == 2);
+    if (objects.size() != 2)
+        return;
+
+    CHECK(objects[0].id == 7);
+    CHECK(objects[0].name == "First");
+    CHECK(objects[1].id == 42);
+    CHECK(objects[1].name == "Second");
+}
+
 void RunSceneCommandQueueTests()
 {
     TestSceneCommandQueueStartsEmpty();
@@ -790,6 +821,7 @@ void RunSceneCommandQueueTests()
 	TestRemoveObjectCommandRemovesMatchingObject();
 	TestAddObjectDoesNotReuseDeletedObjectId();
 	TestSetNameCommandRenamesMatchingObject();
+	TestSetNameCommandIgnoresUnknownObjectId();
 }
 
 // Entry point for the shared-state tests
