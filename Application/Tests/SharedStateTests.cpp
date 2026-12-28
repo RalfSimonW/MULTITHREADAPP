@@ -732,7 +732,7 @@ void TestAddObjectDoesNotReuseDeletedObjectId()
     worker.ApplySceneCommands(
         objects,
         { MakeAddObjectCommand(
-            "Added",
+            "",
             { 0.0f, 0.0f, 0.0f },
             { 0.0f, 0.0f, 0.0f },
             { 1.0f, 1.0f, 1.0f }) });
@@ -742,7 +742,7 @@ void TestAddObjectDoesNotReuseDeletedObjectId()
         return;
 
     CHECK(objects[1].id == 43);
-    CHECK(objects[1].name == "Added");
+    CHECK(objects[1].name == "Object 43");
 }
 
 void RunSceneCommandQueueTests()

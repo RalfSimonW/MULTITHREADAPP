@@ -471,7 +471,7 @@ void ImGuiLayer::DrawSceneHierarchyWindow(const SceneSnapshot* snapshot, SceneCo
 		pendingAddSelection_ = true;
 
 		sceneCommandQueue.Push(MakeAddObjectCommand(
-			"New Object",
+			"",
 			{ 0.0f, 0.0f, 0.0f },
 			{ 0.0f, 0.0f, 0.0f },
 			{ 0.5f, 0.5f, 1.0f }));

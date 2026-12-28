@@ -5,8 +5,8 @@
 #include <chrono>
 #include <cmath>
 #include <memory>
+#include <string>
 #include <thread>
-#include <utility>
 
 SceneWorker::SceneWorker(
     SceneState& sceneState,
@@ -105,7 +105,7 @@ void SceneWorker::ApplySceneCommands(std::vector<SceneObjectSnapshot>& objects, 
             {
                 SceneObjectSnapshot object{};
                 object.id = nextObjectId_++;
-                object.name = command.objectName;
+                object.name = command.objectName.empty() ? "Object " + std::to_string(object.id) : command.objectName;
                 object.position = command.position;
                 object.rotation = command.rotation;
                 object.scale = command.scale;
