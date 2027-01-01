@@ -15,6 +15,7 @@ project "START_ALL_TEST"
         "SHARED_STATE_TESTS",
         "RENDERER_STARTUP_FAILURE_TEST",
         "RENDERER_STARTUP_SUCCESS_TEST",
+        "ASSIMP_MODEL_LOADER_TEST",
     }
 
     filter "system:windows"

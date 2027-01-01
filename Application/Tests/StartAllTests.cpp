@@ -8,7 +8,7 @@
 
 int wmain()
 {
-    std::array<wchar_t, 32768> modulePath{};
+    std::vector<wchar_t> modulePath(32768);
 
     const DWORD length = GetModuleFileNameW(
         nullptr,
@@ -32,10 +32,11 @@ int wmain()
 
     directory.resize(separator + 1);
 
-    const std::array<const wchar_t*, 3> testNames{
+    const std::array<const wchar_t*, 4> testNames{
         L"SHARED_STATE_TESTS.exe",
         L"RENDERER_STARTUP_FAILURE_TEST.exe",
         L"RENDERER_STARTUP_SUCCESS_TEST.exe",
+        L"ASSIMP_MODEL_LOADER_TEST.exe",
     };
 
     for (const wchar_t* testName : testNames)

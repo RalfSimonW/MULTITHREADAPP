@@ -31,4 +31,5 @@ project "SHARED_STATE_TESTS"
 
     include "renderer_startup_failure_test.lua"
     include "renderer_startup_success_test.lua"
+    include "assimp_model_loader_test.lua"
     include "start_all_test.lua"
