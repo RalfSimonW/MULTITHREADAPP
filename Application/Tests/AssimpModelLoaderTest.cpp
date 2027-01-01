@@ -1,49 +1,95 @@
 #include "AssimpModelLoader.h"
 
-#include <cassert>
+#include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <system_error>
 
-void RunAssimpModelLoaderTest()
+namespace
 {
-    const auto path =
-        std::filesystem::temp_directory_path() /
-        "duck_ai_assimp_loader_test.obj";
-
+    void Require(bool condition, const char* message)
     {
-        std::ofstream obj(path);
-        if (!obj)
-            throw std::runtime_error("Could not create temporary OBJ test file.");
-
-        obj << "v 0 0 0\n"
-            "v 1 0 0\n"
-            "v 0 1 0\n"
-            "f 1 2 3\n";
+        if (!condition)
+            throw std::runtime_error(message);
     }
 
-    try
+    std::size_t CountMeshReferences(const ImportedNodeData& node)
     {
-        const auto meshes = AssimpModelLoader::Load(path);
+        std::size_t count = node.meshIndices.size();
 
-        assert(meshes.size() == 1);
-        assert(meshes[0].GetVertices().size() == 3);
-        assert(meshes[0].GetIndices().size() == 3);
+        for (const ImportedNodeData& child : node.children)
+            count += CountMeshReferences(child);
 
-        for (const auto index : meshes[0].GetIndices())
-            assert(index < meshes[0].GetVertices().size());
-    }
-    catch (...)
-    {
-        std::error_code ignored;
-        std::filesystem::remove(path, ignored);
-        throw;
+        return count;
     }
 
-    std::error_code ignored;
-    std::filesystem::remove(path, ignored);
+    struct TemporaryFile
+    {
+        std::filesystem::path path;
+
+        ~TemporaryFile()
+        {
+            std::error_code ignored;
+            std::filesystem::remove(path, ignored);
+        }
+    };
+
+    void RunAssimpModelLoaderTest()
+    {
+        const auto uniquePart =
+            std::chrono::steady_clock::now().time_since_epoch().count();
+
+        TemporaryFile tempFile{
+            std::filesystem::temp_directory_path() /
+            ("assimp_model_loader_test_" +
+             std::to_string(uniquePart) + ".obj")
+        };
+
+        {
+            std::ofstream obj(tempFile.path);
+            if (!obj)
+                throw std::runtime_error("Could not create temporary OBJ file.");
+
+            obj << "v 0 0 0\n"
+                "v 1 0 0\n"
+                "v 0 1 0\n"
+                "f 1 2 3\n";
+
+            if (!obj)
+                throw std::runtime_error("Could not write temporary OBJ file.");
+        }
+
+        const ImportedModelData model =
+            AssimpModelLoader::Load(tempFile.path);
+
+        Require(model.meshes.size() == 1,
+            "Expected the OBJ to import as one mesh.");
+
+        Require(model.meshes[0].GetVertices().size() == 3,
+            "Expected the imported mesh to have three vertices.");
+
+        Require(model.meshes[0].GetIndices().size() == 3,
+            "Expected the imported mesh to have three indices.");
+
+        for (const std::uint16_t index : model.meshes[0].GetIndices())
+        {
+            Require(index < model.meshes[0].GetVertices().size(),
+                "Imported mesh contains an out-of-range index.");
+        }
+
+        Require(CountMeshReferences(model.root) == 1,
+            "Expected the node tree to reference the imported mesh.");
+
+        for (const std::size_t meshIndex : model.root.meshIndices)
+        {
+            Require(meshIndex < model.meshes.size(),
+                "Root node contains an invalid mesh reference.");
+        }
+    }
 }
 
 int main()
