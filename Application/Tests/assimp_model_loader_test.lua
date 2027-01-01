@@ -15,6 +15,7 @@ project "ASSIMP_MODEL_LOADER_TEST"
         "../Header Files/MeshData.h",
         "../Header Files/AssimpMeshConverter.h",
         "../Header Files/AssimpModelLoader.h",
+        "../Header Files/ImportedModelData.h",
     }
 
     targetdir ("%{wks.location}/bin/%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}/tests")
