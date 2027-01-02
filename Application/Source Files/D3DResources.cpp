@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "Diagnostics/ResizeDiag.h"
+#include "D3DMesh.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -570,6 +571,26 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 
 	// ImGui samples the scene SRV after this function returns.
 	context->OMSetRenderTargets(0, nullptr, nullptr);
+}
+
+bool D3DResources::CreateMesh(const MeshData& meshData, D3DMesh& mesh)
+{
+	AssertOwnerThread();
+
+	if (!device)
+		return false;
+
+	return mesh.Initialize(device.Get(), meshData);
+}
+
+void D3DResources::DrawMesh(const D3DMesh& mesh) const
+{
+	AssertOwnerThread();
+
+	if (!context)
+		return;
+
+	mesh.Draw(context.Get());
 }
 
 void D3DResources::AssertOwnerThread() const

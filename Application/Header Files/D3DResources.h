@@ -7,6 +7,9 @@
 
 #include <array>
 
+class D3DMesh;
+class MeshData;
+
 class D3DResources final
 {
 public:
@@ -51,6 +54,10 @@ public:
         const std::array<float, 3>& scale,
         bool clearTarget,
         bool drawObject = true);
+
+    bool CreateMesh(const MeshData& meshData, D3DMesh& mesh);
+
+    void DrawMesh(const D3DMesh& mesh) const;
 
     Microsoft::WRL::ComPtr<IDXGISwapChain> swapChain;
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> backBufferRTV;

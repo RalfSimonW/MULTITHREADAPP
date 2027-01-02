@@ -5,9 +5,13 @@
 #include <wrl/client.h>
 
 class MeshData;
+class D3DResources;
 
 class D3DMesh final
 {
+private:
+    friend class D3DResources;
+
 public:
     bool Initialize(ID3D11Device* device, const MeshData& meshData);
     void Draw(ID3D11DeviceContext* context) const;
