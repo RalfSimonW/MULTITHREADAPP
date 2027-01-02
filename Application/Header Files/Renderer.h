@@ -1,5 +1,6 @@
 #pragma once
 #include "D3DResources.h"
+#include "D3DMesh.h"
 #include "ImGuiLayer.h"
 #include "SceneCommandQueue.h"
 
@@ -69,4 +70,5 @@ private:
 
 	bool layoutBuilt_ = false;
 
+	D3DMesh testMesh_;
 };

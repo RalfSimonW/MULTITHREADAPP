@@ -32,10 +32,25 @@ filter { "files:Shader/VertexShader_02.hlsl" }
 filter { "files:Shader/PixelShader_02.hlsl" }
 	shadertype "Pixel"
 
--- ---- ---- ---- ---- ----
-
+-- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
 local location = "%{wks.location}"
 local shader_dir = location .. "/" .. "%{prj.name}/"
+-- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ---- ----
+
+--        ---- ---- MESH ---- ----        --
+filter { "files:Shader/MeshVertexShader.hlsl" }
+    shadertype "Vertex"
+    shaderobjectfileoutput(shader_dir .. "%{file.basename}.cso")
+    shaderassembleroutput(shader_dir .. "%{file.basename}.asm")
+
+filter { "files:Shader/MeshPixelShader.hlsl" }
+    shadertype "Pixel"
+    shaderobjectfileoutput(shader_dir .. "%{file.basename}.cso")
+    shaderassembleroutput(shader_dir .. "%{file.basename}.asm")
+
+filter {}
+--        ---- ---- MESH ---- ----        --
+
 
 -- ---- ---- ---- ---- ---- ColorBlendVS + ColorIndexVS (V)
 

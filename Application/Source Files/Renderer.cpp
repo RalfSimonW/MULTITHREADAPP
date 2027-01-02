@@ -1,5 +1,7 @@
 ﻿#include "Renderer.h"
 
+#include "MeshData.h"
+
 #include "SceneState.h"
 #include "InputQueue.h"
 #include "Window.h"
@@ -234,6 +236,19 @@ void Renderer::Run(const RendererRunContext& context)
 	if (!d3d_.Initialize(context.hwnd) ||
 		!d3d_.CreateScenePipeline() ||
 		!d3d_.ResizeSceneTexture(640, 480))
+	{
+		context.running.store(false, std::memory_order_release);
+		return;
+	}
+	
+	const MeshData testMeshData(
+		{
+			MeshVertex{{ 0.0f,  0.65f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+			MeshVertex{{ 0.65f, -0.65f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+			MeshVertex{{-0.65f, -0.65f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+		},
+		{ 0, 1, 2 });
+	if (!d3d_.CreateMesh(testMeshData, testMesh_))
 	{
 		context.running.store(false, std::memory_order_release);
 		return;
