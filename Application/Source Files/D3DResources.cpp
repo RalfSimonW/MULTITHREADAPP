@@ -3,6 +3,7 @@
 #include <cassert>
 #include <d3dcompiler.h>
 #include <cstring>
+#include <filesystem>
 
 #include "Diagnostics/ResizeDiag.h"
 #include "D3DMesh.h"
@@ -43,6 +44,17 @@ static void LogHr(const char* operation, HRESULT hr)
 	Log(text);
 }
 
+static std::filesystem::path GetExecutableDirectory()
+{
+	wchar_t path[MAX_PATH]{};
+	const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+
+	if (length == 0 || length == MAX_PATH)
+		return {};
+
+	return std::filesystem::path(path).parent_path();
+}
+
 // -----------------------------------------------------------------------------
 // Scene shaders and pipeline
 // -----------------------------------------------------------------------------
@@ -75,6 +87,37 @@ static bool CompileShader(
 				static_cast<const char*>(errors->GetBufferPointer()));
 
 		LogHr("D3DCompile", hr);
+		return false;
+	}
+
+	return true;
+}
+
+static bool CompileShaderFile(
+	const wchar_t* filePath,
+	const char* entryPoint,
+	const char* target,
+	Microsoft::WRL::ComPtr<ID3DBlob>& bytecode)
+{
+	Microsoft::WRL::ComPtr<ID3DBlob> errors;
+
+	const HRESULT hr = D3DCompileFromFile(
+		filePath,
+		nullptr,
+		D3D_COMPILE_STANDARD_FILE_INCLUDE,
+		entryPoint,
+		target,
+		D3DCOMPILE_ENABLE_STRICTNESS,
+		0,
+		bytecode.GetAddressOf(),
+		errors.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		if (errors)
+			OutputDebugStringA(static_cast<const char*>(errors->GetBufferPointer()));
+
+		LogHr("D3DCompileFromFile", hr);
 		return false;
 	}
 
@@ -219,68 +262,33 @@ bool D3DResources::CreateScenePipeline()
 {
 	AssertOwnerThread();
 
-	static constexpr char shaderSource[] = R"(
-        cbuffer SceneConstants : register(b0)
-        {
-            float angle;
-
-            float2 translation;
-            float translationPadding;
-
-            float2 scale;
-            float2 scalePadding;
-        };
-
-        struct VSOutput
-        {
-            float4 position : SV_Position;
-            float4 color    : COLOR0;
-        };
-
-        VSOutput VSMain(uint vertexId : SV_VertexID)
-        {
-            const float2 positions[3] =
-            {
-                float2( 0.0,  0.65),
-                float2( 0.65, -0.65),
-                float2(-0.65, -0.65)
-            };
-
-            const float4 colors[3] =
-            {
-                float4(1.0, 0.25, 0.20, 1.0),
-                float4(0.20, 1.0, 0.30, 1.0),
-                float4(0.20, 0.45, 1.0, 1.0)
-            };
-
-            float s = sin(angle);
-            float c = cos(angle);
-
-            float2 p = positions[vertexId] * scale;
-            float2 rotated = float2(
-                p.x * c - p.y * s,
-                p.x * s + p.y * c);
-
-            VSOutput output;
-            output.position = float4(rotated + translation, 0.0, 1.0);
-            output.color = colors[vertexId];
-            return output;
-        }
-
-        float4 PSMain(VSOutput input) : SV_Target
-        {
-            return input.color;
-        }
-    )";
-
 	ComPtr<ID3DBlob> vsBytecode;
 	ComPtr<ID3DBlob> psBytecode;
 
-	if (!CompileShader(shaderSource, "VSMain", "vs_5_0", vsBytecode))
+	const auto shaderDir = GetExecutableDirectory() / L"Shader";
+	if (shaderDir.empty())
 		return false;
 
-	if (!CompileShader(shaderSource, "PSMain", "ps_5_0", psBytecode))
+	const auto vertexShaderPath = shaderDir / L"MeshVertexShader.hlsl";
+	const auto pixelShaderPath = shaderDir / L"MeshPixelShader.hlsl";
+
+	if (!CompileShaderFile(
+		vertexShaderPath.c_str(),
+		"main",
+		"vs_5_0",
+		vsBytecode))
+	{
 		return false;
+	}
+
+	if (!CompileShaderFile(
+		pixelShaderPath.c_str(),
+		"main",
+		"ps_5_0",
+		psBytecode))
+	{
+		return false;
+	}
 
 	HRESULT hr = device->CreateVertexShader(
 		vsBytecode->GetBufferPointer(),

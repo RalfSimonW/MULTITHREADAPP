@@ -1,10 +1,12 @@
 cbuffer SceneConstants : register(b0)
 {
-    // Keep these fields in the same order and layout as the C++ constant buffer.
+    float  angle;
+
     float2 translation;
+    float  translationPadding;
+
     float2 scale;
-    float  rotation;
-    float3 padding;
+    float2 scalePadding;
 };
 
 struct VSInput
@@ -21,8 +23,8 @@ struct VSOutput
 
 VSOutput main(VSInput input)
 {
-    float s = sin(rotation);
-    float c = cos(rotation);
+    float s = sin(angle);
+    float c = cos(angle);
 
     float2 scaled = input.position.xy * scale;
     float2 rotated = float2(

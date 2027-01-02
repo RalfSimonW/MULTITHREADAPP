@@ -31,8 +31,13 @@ project "Application"
 
 	postbuildcommands
 	{
+		-- Copy the font files to the target directory
 		'{MKDIR} "%{cfg.targetdir}/Fonts/opensans"',
 		'{COPY} "Fonts/opensans/OpenSans-SemiBold.ttf" "%{cfg.targetdir}/Fonts/opensans"',
+		-- Copy the shader files to the target directory
+		'{MKDIR} "%{cfg.targetdir}/Shader"',
+		'{COPY} "Shader/MeshVertexShader.hlsl" "%{cfg.targetdir}/Shader/"',
+		'{COPY} "Shader/MeshPixelShader.hlsl" "%{cfg.targetdir}/Shader/"'
 	}
 
 	-- Additional include directories (take them all)
