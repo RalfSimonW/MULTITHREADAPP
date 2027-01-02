@@ -53,7 +53,8 @@ public:
         const std::array<float, 3>& position,
         const std::array<float, 3>& scale,
         bool clearTarget,
-        bool drawObject = true);
+        bool drawObject = true,
+        const D3DMesh* mesh = nullptr);
 
     bool CreateMesh(const MeshData& meshData, D3DMesh& mesh);
 
@@ -67,6 +68,7 @@ public:
     
     Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;
     Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;
+    Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneInputLayout;
     Microsoft::WRL::ComPtr<ID3D11Buffer> sceneConstantBuffer;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> sceneRasterizerState;
 

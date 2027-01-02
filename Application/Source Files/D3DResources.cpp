@@ -3,10 +3,12 @@
 #include <cassert>
 #include <d3dcompiler.h>
 #include <cstring>
+#include <cstddef>
 #include <filesystem>
 
 #include "Diagnostics/ResizeDiag.h"
 #include "D3DMesh.h"
+#include "MeshData.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -314,6 +316,41 @@ bool D3DResources::CreateScenePipeline()
 		return false;
 	}
 
+	const D3D11_INPUT_ELEMENT_DESC inputElements[] =
+	{
+		{
+			"POSITION",
+			0,
+			DXGI_FORMAT_R32G32B32_FLOAT,
+			0,
+			static_cast<UINT>(offsetof(MeshVertex, position)),
+			D3D11_INPUT_PER_VERTEX_DATA,
+			0
+		},
+		{
+			"NORMAL",
+			0,
+			DXGI_FORMAT_R32G32B32_FLOAT,
+			0,
+			static_cast<UINT>(offsetof(MeshVertex, normal)),
+			D3D11_INPUT_PER_VERTEX_DATA,
+			0
+		}
+	};
+
+	hr = device->CreateInputLayout(
+		inputElements,
+		static_cast<UINT>(std::size(inputElements)),
+		vsBytecode->GetBufferPointer(),
+		vsBytecode->GetBufferSize(),
+		sceneInputLayout.GetAddressOf());
+
+	if (FAILED(hr))
+	{
+		LogHr("CreateInputLayout(mesh)", hr);
+		return false;
+	}
+
 	D3D11_BUFFER_DESC bufferDesc{};
 	bufferDesc.ByteWidth = sizeof(SceneConstants);
 	bufferDesc.Usage = D3D11_USAGE_DYNAMIC;
@@ -494,7 +531,7 @@ HRESULT D3DResources::Present(UINT syncInterval, UINT flags)
 }
 
 void D3DResources::RenderScene(float angle, const std::array<float, 3>& position, const std::array<float, 3>& scale,
-	bool clearTarget, bool drawObject)
+	bool clearTarget, bool drawObject, const D3DMesh* mesh)
 {
 	AssertOwnerThread();
 
@@ -561,16 +598,17 @@ void D3DResources::RenderScene(float angle, const std::array<float, 3>& position
 
 		context->Unmap(sceneConstantBuffer.Get(), 0);
 
-		context->IASetInputLayout(nullptr);
-		context->IASetPrimitiveTopology(
-			D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		if (drawObject && mesh != nullptr)
+		{
+			context->IASetInputLayout(sceneInputLayout.Get());
+			context->VSSetShader(sceneVS.Get(), nullptr, 0);
+			context->VSSetConstantBuffers(
+				0, 1, sceneConstantBuffer.GetAddressOf());
+			context->PSSetShader(scenePS.Get(), nullptr, 0);
 
-		context->VSSetShader(sceneVS.Get(), nullptr, 0);
-		context->VSSetConstantBuffers(
-			0, 1, sceneConstantBuffer.GetAddressOf());
-		context->PSSetShader(scenePS.Get(), nullptr, 0);
+			DrawMesh(*mesh);
+		}
 
-		context->Draw(3, 0);
 	}
 	else
 	{
